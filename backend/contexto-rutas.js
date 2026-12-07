@@ -298,7 +298,7 @@ async function moverStockVenta(
   }
 }
 
-const TIEMPO_INACTIVIDAD = 15 * 60 * 1000;
+const TIEMPO_INACTIVIDAD = 24 * 60 * 60 * 1000;
 
 let ultimaActividadServidor = 0;
 
@@ -371,11 +371,11 @@ async function verificarSesion(req, res, next) {
       });
     }
 
-    // Renovar los 15 minutos de actividad
+    // Renovar las 24 horas de actividad
     await db.query(
       `UPDATE sesion_usuario
        SET ultima_actividad = NOW(),
-           fecha_expiracion = DATE_ADD(NOW(), INTERVAL 15 MINUTE)
+           fecha_expiracion = DATE_ADD(NOW(), INTERVAL 24 HOUR)
        WHERE id_sesion = ?`,
       [sesion.id_sesion],
     );

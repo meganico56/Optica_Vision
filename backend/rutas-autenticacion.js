@@ -102,11 +102,11 @@ module.exports = function registrarRutas(app) {
       // Crear el hash del token para almacenarlo en la base de datos
       const tokenHash = crypto.createHash("sha256").update(token).digest("hex");
 
-      // Registrar la sesión con vencimiento de 15 minutos
+      // Registrar la sesión con vencimiento de 24 horas
       await db.query(
         `INSERT INTO sesion_usuario
         (id_usuario, token_hash, fecha_expiracion)
-        VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 15 MINUTE))`,
+        VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 24 HOUR))`,
         [usuario.id_usuario, tokenHash],
       );
 

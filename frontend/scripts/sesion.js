@@ -194,8 +194,8 @@
     }
   }
 
-  // ---------- Control de inactividad: 15 minutos ----------
-  const TIEMPO_INACTIVIDAD = 15 * 60 * 1000;
+  // ---------- Control de inactividad: 24 horas ----------
+  const TIEMPO_INACTIVIDAD = 24 * 60 * 60 * 1000;
   let temporizadorInactividad;
   let ultimaActividadServidor = 0;
 
