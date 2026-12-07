@@ -75,20 +75,21 @@
 
           <div class="field-grid">
             <div class="field">
-              <input type="text" id="nombre" name="nombre" placeholder=" " pattern="[A-Za-zÁÉÍÓÚáéíóúÑñ ]+" title="Solo se permiten letras." required autocomplete="name">
-              <label for="nombre">Nombre completo</label>
+              <input type="text" id="nombre" name="nombre" placeholder=" " maxlength="100" pattern="[A-Za-zÁÉÍÓÚÜáéíóúüÑñ ]+" title="Solo se permiten letras y espacios." required autocomplete="name">
+              <label for="nombre">Nombre completo <span class="required-mark" aria-hidden="true">*</span></label>
             </div>
             <div class="field">
-              <input type="text" id="documento" name="documento" placeholder=" " required inputmode="numeric" autocomplete="off">
-              <label for="documento">Documento de identidad</label>
+              <input type="text" id="documento" name="documento" placeholder=" " maxlength="15" pattern="[0-9]{1,15}" title="Solo se permiten números (máximo 15)." required inputmode="numeric" autocomplete="off">
+              <label for="documento">Documento de identidad <span class="required-mark" aria-hidden="true">*</span></label>
             </div>
             <div class="field">
-              <input type="email" id="correo" name="correo" placeholder=" " required autocomplete="email">
-              <label for="correo">Correo electrónico</label>
+              <input type="email" id="correo" name="correo" placeholder=" " maxlength="100" required autocomplete="email">
+              <label for="correo">Correo electrónico <span class="required-mark" aria-hidden="true">*</span></label>
             </div>
-            <div class="field">
-              <input type="tel" id="telefono" name="telefono" placeholder=" " required autocomplete="tel">
-              <label for="telefono">Teléfono / WhatsApp</label>
+            <div class="field field--telefono">
+              <span class="telefono-prefijo" id="telefonoPrefijo">+57</span>
+              <input type="tel" id="telefono" name="telefono" placeholder=" " maxlength="11" pattern="[0-9]{1,11}" title="Solo se permiten hasta 11 números." required inputmode="numeric" autocomplete="tel-national" aria-describedby="telefonoPrefijo">
+              <label for="telefono">Teléfono / WhatsApp <span class="required-mark" aria-hidden="true">*</span></label>
             </div>
           </div>
         </div>
@@ -103,15 +104,15 @@
           <div class="field-grid">
             <div class="field field--full">
               <input type="text" id="direccion" name="direccion" placeholder=" " required autocomplete="street-address">
-              <label for="direccion">Dirección</label>
+              <label for="direccion">Dirección <span class="required-mark" aria-hidden="true">*</span></label>
             </div>
             <div class="field">
               <input type="text" id="ciudad" name="ciudad" placeholder=" " required autocomplete="address-level2">
-              <label for="ciudad">Ciudad</label>
+              <label for="ciudad">Ciudad <span class="required-mark" aria-hidden="true">*</span></label>
             </div>
             <div class="field">
               <input type="text" id="departamento" name="departamento" placeholder=" " required autocomplete="address-level1">
-              <label for="departamento">Departamento</label>
+              <label for="departamento">Departamento <span class="required-mark" aria-hidden="true">*</span></label>
             </div>
             <div class="field field--full">
               <input type="text" id="indicaciones" name="indicaciones" placeholder=" " autocomplete="off">
@@ -189,6 +190,7 @@
           <label class="terms">
             <input type="checkbox" id="terminos" required>
             <span>
+              <span class="required-mark" aria-hidden="true">*</span>
               He revisado mis datos y acepto los
               <a href="terminos.html" target="_blank" rel="noopener">términos y condiciones</a>,
               las políticas de tratamiento de datos y de devoluciones.

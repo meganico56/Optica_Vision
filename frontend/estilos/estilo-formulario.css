@@ -58,7 +58,7 @@ img { display: block; }
   overflow: hidden;
   display:flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: flex-start;
 }
 .summary-watermark{
   position: absolute;
@@ -169,6 +169,7 @@ img { display: block; }
 .summary-note{
   position: relative;
   z-index: 2;
+  margin-top: 24px;
   font-size: 12.5px;
   line-height: 1.7;
   color: rgba(251,248,241,0.5);
@@ -808,6 +809,34 @@ body {
   top: 3px;
   transform: scale(0.75);
   color: var(--gold-dark);
+}
+
+.required-mark {
+  color: #b42318;
+  font-weight: 700;
+}
+
+.field--telefono .telefono-prefijo {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 13px;
+  transform: translateY(-50%);
+  color: var(--ink-soft);
+  font-size: 14px;
+  pointer-events: none;
+}
+
+.field--telefono input {
+  padding-left: 52px;
+}
+
+.field--telefono label {
+  left: 52px;
+}
+
+:root.dark-mode .required-mark {
+  color: #ff938c;
 }
 
 .choice-row {

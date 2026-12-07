@@ -19,7 +19,29 @@ document.addEventListener('DOMContentLoaded', function () {
     const prescriptionBlock = document.getElementById('prescriptionBlock');
     const formulaFile = document.getElementById('formulaFile');
     const formulaFileName = document.getElementById('formulaFileName');
+    const nombreInput = document.getElementById('nombre');
+    const documentoInput = document.getElementById('documento');
+    const telefonoInput = document.getElementById('telefono');
     const botonEnviar = form.querySelector('.submit-btn');
+
+    function restringirCaracteres(campo, caracteresNoPermitidos) {
+        campo.addEventListener('input', function () {
+            const cursor = this.selectionStart;
+            const textoAntesDelCursor = this.value.slice(0, cursor);
+            this.value = this.value
+                .replace(caracteresNoPermitidos, '')
+                .slice(0, this.maxLength);
+            const cursorAjustado = textoAntesDelCursor
+                .replace(caracteresNoPermitidos, '')
+                .slice(0, this.maxLength)
+                .length;
+            this.setSelectionRange(cursorAjustado, cursorAjustado);
+        });
+    }
+
+    restringirCaracteres(nombreInput, /[^A-Za-zÁÉÍÓÚÜáéíóúüÑñ ]/g);
+    restringirCaracteres(documentoInput, /[^0-9]/g);
+    restringirCaracteres(telefonoInput, /[^0-9]/g);
 
     // ---------- Resumen del pedido (antes estaba fijo en el HTML) ----------
     const items = compra.items;
@@ -68,7 +90,16 @@ document.addEventListener('DOMContentLoaded', function () {
                 Object.entries(camposPerfil).forEach(([id, valor]) => {
                     const campo = document.getElementById(id);
                     if (campo && !campo.value.trim() && valor) {
-                        campo.value = valor;
+                        let valorCampo = String(valor);
+                        if (id === 'telefono') {
+                            valorCampo = valorCampo.replace(/\D/g, '').replace(/^57/, '');
+                        }
+                        campo.value = campo.maxLength >= 0
+                            ? valorCampo.slice(0, campo.maxLength)
+                            : valorCampo;
+                        if (id === 'nombre' || id === 'documento' || id === 'telefono') {
+                            campo.dispatchEvent(new Event('input', { bubbles: true }));
+                        }
                     }
                 });
             })
@@ -116,7 +147,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 'Nombre: ' + datos.get('nombre'),
                 'Documento: ' + datos.get('documento'),
                 'Correo: ' + datos.get('correo'),
-                'Teléfono: ' + datos.get('telefono'),
+                'Teléfono: +57 ' + datos.get('telefono'),
                 'Dirección: ' + datos.get('direccion'),
                 'Ciudad: ' + datos.get('ciudad'),
                 'Departamento: ' + datos.get('departamento'),
