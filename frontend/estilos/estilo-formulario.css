@@ -674,6 +674,10 @@ body {
   color: #25231e;
 }
 
+:root.dark-mode .summary-name {
+  color: var(--ink);
+}
+
 :root.light-mode .summary-image-wrap {
   border-color: rgba(176, 140, 47, 0.2);
   background:

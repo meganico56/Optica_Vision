@@ -103,16 +103,16 @@
 
           <div class="field-grid">
             <div class="field field--full">
-              <input type="text" id="direccion" name="direccion" placeholder=" " required autocomplete="street-address">
+              <input type="text" id="direccion" name="direccion" placeholder=" " maxlength="20" required autocomplete="street-address">
               <label for="direccion">Dirección <span class="required-mark" aria-hidden="true">*</span></label>
-            </div>
-            <div class="field">
-              <input type="text" id="ciudad" name="ciudad" placeholder=" " required autocomplete="address-level2">
-              <label for="ciudad">Ciudad <span class="required-mark" aria-hidden="true">*</span></label>
             </div>
             <div class="field">
               <input type="text" id="departamento" name="departamento" placeholder=" " required autocomplete="address-level1">
               <label for="departamento">Departamento <span class="required-mark" aria-hidden="true">*</span></label>
+            </div>
+            <div class="field">
+              <input type="text" id="ciudad" name="ciudad" placeholder=" " required autocomplete="address-level2">
+              <label for="ciudad">Ciudad <span class="required-mark" aria-hidden="true">*</span></label>
             </div>
             <div class="field field--full">
               <input type="text" id="indicaciones" name="indicaciones" placeholder=" " autocomplete="off">
