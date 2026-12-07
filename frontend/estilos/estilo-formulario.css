@@ -2,6 +2,11 @@
 @import url('Base.css');
 @import url('Layout-publico.css');
 
+.checkout-theme-toggle {
+  top: 1.5rem;
+  right: 1.5rem;
+  bottom: auto;
+}
 
 :root {
   --cream:       #ffffff;
