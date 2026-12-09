@@ -35,7 +35,8 @@
 
     // Manejo unificado de tema Claro / Oscuro para todos los paneles (admin, empleado, usuario)
     const MANEJA_TEMA = true;
-    const CLAVE_TEMA = 'bv_admin_theme';
+    const CLAVE_TEMA = 'pub_theme';
+    const CLAVES_TEMA_ANTERIORES = ['bv_admin_theme', 'theme', 'bv-theme'];
     const LOGO_OSCURO = '../imagenes/logos/Logo_modo_oscuro.png';
     const LOGO_CLARO = '../imagenes/logos/Logo_modo_claro.png';
     let temporizadorAnimacionTema;
@@ -69,10 +70,6 @@
             if (logo) logo.src = LOGO_OSCURO;
         }
 
-        try { 
-            localStorage.setItem(CLAVE_TEMA, tema);
-            localStorage.setItem('theme', tema);
-        } catch (e) { /* ignorar */ }
     }
 
     function toggleTema() {
@@ -93,17 +90,34 @@
         const esClaro = raiz.classList.contains('light-mode');
         const nuevoTema = esClaro ? 'dark' : 'light';
         aplicarTema(nuevoTema);
+        guardarTema(nuevoTema);
     }
 
     function obtenerTemaInicial() {
         let temaGuardado = null;
-        try { temaGuardado = localStorage.getItem(CLAVE_TEMA) || localStorage.getItem('theme'); } catch (e) { /* ignorar */ }
-
-        if (!temaGuardado) {
-            const prefiereClaro = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
-            temaGuardado = prefiereClaro ? 'light' : 'dark';
+        try {
+            temaGuardado = localStorage.getItem(CLAVE_TEMA);
+            if (temaGuardado !== 'dark' && temaGuardado !== 'light') {
+                temaGuardado = CLAVES_TEMA_ANTERIORES
+                    .map((clave) => localStorage.getItem(clave))
+                    .find((tema) => tema === 'dark' || tema === 'light') || null;
+            }
+            if (temaGuardado) localStorage.setItem(CLAVE_TEMA, temaGuardado);
+        } catch (error) {
+            console.error('No se pudo leer o guardar la preferencia de tema:', error);
         }
-        return temaGuardado;
+
+        return temaGuardado === 'dark' || temaGuardado === 'light'
+            ? temaGuardado
+            : 'light';
+    }
+
+    function guardarTema(tema) {
+        try {
+            localStorage.setItem(CLAVE_TEMA, tema);
+        } catch (error) {
+            console.error('No se pudo guardar la preferencia de tema:', error);
+        }
     }
 
     // Aplicar clase a :root de inmediato para evitar parpadeos visuales al cargar
@@ -118,6 +132,16 @@
             document.documentElement.classList.add('dark-mode');
         }
     })();
+
+    window.addEventListener('storage', (evento) => {
+        if (
+            MANEJA_TEMA &&
+            evento.key === CLAVE_TEMA &&
+            (evento.newValue === 'dark' || evento.newValue === 'light')
+        ) {
+            aplicarTema(evento.newValue);
+        }
+    });
 
     function iniciarTema() {
         if (!MANEJA_TEMA) return;

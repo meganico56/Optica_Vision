@@ -158,14 +158,24 @@ document.addEventListener("DOMContentLoaded", () => {
     /panel-(?:admin|empleado|cliente)\.html$/.test(window.location.pathname);
   const CLAVE_TEMA = "pub_theme";
   const temaGuardado = localStorage.getItem(CLAVE_TEMA);
-  const temaAnterior = localStorage.getItem("bv-theme");
-  const tema = temaGuardado || temaAnterior;
+  const temasAnteriores = [
+    localStorage.getItem("bv-theme"),
+    localStorage.getItem("bv_admin_theme"),
+    localStorage.getItem("theme"),
+  ];
+  const tema = [temaGuardado, ...temasAnteriores].find(
+    (valor) => valor === "dark" || valor === "light",
+  ) || "light";
   const esOscuro = tema === "dark";
   let temporizadorAnimacionTema;
 
-  if (!temaGuardado && temaAnterior) {
-    localStorage.setItem(CLAVE_TEMA, temaAnterior);
+  if (temaGuardado !== tema) {
+    localStorage.setItem(CLAVE_TEMA, tema);
+  }
+  if (temasAnteriores.some(Boolean)) {
     localStorage.removeItem("bv-theme");
+    localStorage.removeItem("bv_admin_theme");
+    localStorage.removeItem("theme");
   }
 
   function aplicarTemaPublico(dark) {
@@ -195,6 +205,15 @@ document.addEventListener("DOMContentLoaded", () => {
     );
     btn.title = dark ? "Activar modo claro" : "Activar modo oscuro";
   }
+
+  window.addEventListener("storage", (evento) => {
+    if (
+      evento.key === CLAVE_TEMA &&
+      (evento.newValue === "dark" || evento.newValue === "light")
+    ) {
+      aplicarTemaPublico(evento.newValue === "dark");
+    }
+  });
 
   function animarCambioTema(btn) {
     const root = document.documentElement;
