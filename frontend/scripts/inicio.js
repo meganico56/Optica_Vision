@@ -4,6 +4,125 @@
 
 document.addEventListener("DOMContentLoaded", () => {
     const movimientoReducido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const modeloPodio = document.querySelector(".glasses-model");
+    const manoModelo = document.getElementById("guiaModelo");
+    if (movimientoReducido && modeloPodio) modeloPodio.removeAttribute("auto-rotate");
+
+    if (modeloPodio && manoModelo && !movimientoReducido) {
+        const contenedorModelo = modeloPodio.closest(".viewer-container");
+        let temporizadorGuia = null;
+        let temporizadorMovimiento = null;
+        let temporizadorSoltar = null;
+        let punteroActivo = false;
+        let tecladoActivo = false;
+        let posicionMano = { x: 0.5, y: 0.5 };
+
+        function ocultarGuia() {
+            clearTimeout(temporizadorGuia);
+            clearTimeout(temporizadorMovimiento);
+            clearTimeout(temporizadorSoltar);
+            temporizadorGuia = null;
+            temporizadorMovimiento = null;
+            temporizadorSoltar = null;
+            manoModelo.classList.remove("is-visible", "is-presionado");
+        }
+
+        function moverModeloConGuia() {
+            if (!modeloPodio.loaded) return;
+
+            const modeloRect = modeloPodio.getBoundingClientRect();
+            const contenedorRect = contenedorModelo.getBoundingClientRect();
+            const destino = {
+                x: 0.2 + Math.random() * 0.6,
+                y: 0.2 + Math.random() * 0.6,
+            };
+            const deltaX = (destino.x - posicionMano.x) * modeloRect.width;
+            const deltaY = (destino.y - posicionMano.y) * modeloRect.height;
+            const distancia = Math.hypot(deltaX, deltaY);
+            const duracion = Math.min(
+                1250,
+                Math.max(450, distancia * (3 + Math.random() * 1.5)),
+            );
+            const orbita = modeloPodio.getCameraOrbit();
+            const theta = orbita.theta - (deltaX / modeloRect.width) * Math.PI * 2;
+            const phi = Math.min(
+                2,
+                Math.max(
+                    0.75,
+                    orbita.phi - (deltaY / modeloRect.height) * Math.PI * 0.65,
+                ),
+            );
+            const manoX =
+                modeloRect.left -
+                contenedorRect.left +
+                modeloRect.width * posicionMano.x;
+            const manoY =
+                modeloRect.top -
+                contenedorRect.top +
+                modeloRect.height * posicionMano.y;
+            const destinoX =
+                modeloRect.left - contenedorRect.left + modeloRect.width * destino.x;
+            const destinoY =
+                modeloRect.top - contenedorRect.top + modeloRect.height * destino.y;
+
+            manoModelo.style.setProperty("--duracion-arrastre", duracion + "ms");
+            manoModelo.style.left = manoX + "px";
+            manoModelo.style.top = manoY + "px";
+            manoModelo.classList.add("is-visible", "is-presionado");
+
+            temporizadorSoltar = setTimeout(() => {
+                manoModelo.style.left = destinoX + "px";
+                manoModelo.style.top = destinoY + "px";
+                modeloPodio.setAttribute(
+                    "camera-orbit",
+                    theta + "rad " + phi + "rad " + orbita.radius + "m",
+                );
+                temporizadorSoltar = setTimeout(() => {
+                    manoModelo.classList.remove("is-presionado");
+                    posicionMano = destino;
+                    temporizadorMovimiento = setTimeout(
+                        moverModeloConGuia,
+                        350 + Math.random() * 800,
+                    );
+                }, duracion);
+            }, 120);
+        }
+
+        function programarGuia() {
+            clearTimeout(temporizadorGuia);
+            if (punteroActivo || tecladoActivo) return;
+            temporizadorGuia = setTimeout(() => {
+                if (!modeloPodio.loaded) return;
+                posicionMano = { x: 0.5, y: 0.5 };
+                moverModeloConGuia();
+            }, 4500);
+        }
+
+        modeloPodio.addEventListener("pointerdown", () => {
+            punteroActivo = true;
+            ocultarGuia();
+        });
+        window.addEventListener("pointerup", () => {
+            if (!punteroActivo) return;
+            punteroActivo = false;
+            programarGuia();
+        });
+        window.addEventListener("pointercancel", () => {
+            punteroActivo = false;
+            programarGuia();
+        });
+        modeloPodio.addEventListener("keydown", () => {
+            tecladoActivo = true;
+            ocultarGuia();
+        });
+        modeloPodio.addEventListener("keyup", () => {
+            tecladoActivo = false;
+            programarGuia();
+        });
+
+        if (modeloPodio.loaded) programarGuia();
+        else modeloPodio.addEventListener("load", programarGuia, { once: true });
+    }
 
     // Animación de entrada del hero 
     const elementosAnimados = document.querySelectorAll(".fade-in-up");

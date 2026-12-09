@@ -123,11 +123,55 @@ html { scroll-behavior: smooth; }
 }
 
 .glasses-model {
-    width: 450px;
+    width: 540px;
+    height: 490px;
     position: relative;
+    top: -65px;
     z-index: 2;
-    animation: rotateGlasses 12s linear infinite;
+    cursor: grab;
     filter: drop-shadow(0 30px 25px rgba(0,0,0,0.15));
+}
+
+.glasses-model:active {
+    cursor: grabbing;
+}
+
+.modelo-mano {
+    position: absolute;
+    z-index: 4;
+    display: grid;
+    place-items: center;
+    width: 76px;
+    height: 76px;
+    color: var(--gold-dark);
+    font-size: 3.25rem;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+    transform: translate(-50%, -50%) rotate(-24deg);
+    transition: left var(--duracion-arrastre, 0.9s) ease,
+        top var(--duracion-arrastre, 0.9s) ease, opacity 0.25s ease,
+        visibility 0s linear 0.25s;
+}
+
+.modelo-mano.is-visible {
+    opacity: 1;
+    visibility: visible;
+    transition-delay: 0s;
+}
+
+.modelo-mano i {
+    animation: manoGuiaPulsa 0.65s ease-in-out infinite alternate;
+}
+
+.modelo-mano.is-presionado i {
+    animation: none;
+    transform: translate(3px, 3px) scale(0.88);
+}
+
+@keyframes manoGuiaPulsa {
+    to { transform: translate(5px, -4px) scale(1.05); }
 }
 
 /* PODIO: disco de cristal flotante con canto dorado, haz de luz y anillo de luz en el suelo */
@@ -970,12 +1014,6 @@ html { scroll-behavior: smooth; }
     }
 }
 
-@keyframes rotateGlasses {
-    0% { transform: rotateY(0deg); }
-    50% { transform: rotateY(180deg) translateY(-10px); }
-    100% { transform: rotateY(360deg); }
-}
-
 /* ANIMACIONES */
 .fade-in-up {
     opacity: 0;
@@ -1088,8 +1126,15 @@ html { scroll-behavior: smooth; }
     }
 
     .glasses-model {
-        width: 260px;
-        top: -32px;
+        width: 300px;
+        height: 270px;
+        top: -58px;
+    }
+
+    .modelo-mano {
+        width: 56px;
+        height: 56px;
+        font-size: 2.5rem;
     }
 
     .podium {

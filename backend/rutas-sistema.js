@@ -2,7 +2,7 @@ module.exports = function registrarRutas(app) {
   const { db } = require("./contexto-rutas");
 
   app.get("/", (req, res) => {
-    res.send("API de Óptica Visión funcionando correctamente");
+    res.redirect("/paginas/inicio.html");
   });
 
   app.get("/api/health", async (req, res) => {

@@ -516,7 +516,8 @@ insert into producto (sku, nombre, descripcion, precio, costo_compra, imagen, ma
 ('ACC-0005', 'Kit de limpieza para gafas', 'Kit con atomizador y paño suave para limpiar lentes', 22000.00, 9000.00, 'kit-limpieza-gafas.svg', null, null, null, 'Unisex', 18, 5, true, false, 0, 6, 5, 'Activo');
 
 insert into producto (sku, nombre, descripcion, precio, costo_compra, imagen, modelo_3d, material, color, calibre, genero, existencia_actual, existencia_minima, maneja_inventario, requiere_receta, meses_garantia, id_categoria, id_marca, estado) values
-('MON-GLB-0001', 'Montura dorada y vino - Modelo 3D', 'Montura unisex dorada con lentes transparentes, puente metálico y patillas de acetato color vino; cómoda y ligera para uso diario.', 280000.00, 140000.00, 'gafas-modelo1.png', 'gafas.glb', 'Metal y acetato', 'Dorado, negro y vino', null, 'Unisex', 4, 3, true, false, 12, 1, 5, 'Activo');
+('MON-GLB-0001', 'Montura dorada y vino - Modelo 3D', 'Montura unisex dorada con lentes transparentes, puente metálico y patillas de acetato color vino; cómoda y ligera para uso diario.', 280000.00, 140000.00, 'gafas-modelo1.png', 'gafas.glb', 'Metal y acetato', 'Dorado, negro y vino', null, 'Unisex', 4, 3, true, false, 12, 1, 5, 'Activo'),
+('MON-GLB-0002', 'Montura modelo Claude - Modelo 3D', 'Montura óptica con modelo 3D interactivo.', 280000.00, 140000.00, 'gafas-modelo1.png', 'modelo_claude.glb', null, null, null, 'Unisex', 4, 3, true, false, 12, 1, 5, 'Activo');
 
 
 insert into imagen_producto (ruta, orden, id_producto) values

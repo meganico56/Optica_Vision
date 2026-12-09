@@ -188,11 +188,10 @@
     // 7. Disco del podio: rotación por arrastre
     // =============================================
     const discoPodio = document.querySelector(".podium-tapa");
-    const gafasPodio = document.querySelector(".glasses-model");
 
     if (discoPodio) {
-        const ANIMACIONES_GIRO = ["podioDestello", "rotateGlasses", "podioSombra"];
-        const agarres = [discoPodio, gafasPodio].filter(Boolean);
+        const ANIMACIONES_GIRO = ["podioDestello", "podioSombra"];
+        const agarres = [discoPodio];
         let arrastrando = false;
         let ultimoX = 0;
         let ultimoT = 0;
