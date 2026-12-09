@@ -12,6 +12,18 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" />
+    <link rel="preconnect" href="https://ajax.googleapis.com" crossorigin />
+    <link
+      rel="modulepreload"
+      href="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"
+    />
+    <link
+      rel="preload"
+      href="../modelos_gafas/modelo_claude.glb"
+      as="fetch"
+      crossorigin="anonymous"
+      fetchpriority="high"
+    />
     <link
       href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Montserrat:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
@@ -517,7 +529,6 @@
       defer
       src="../scripts/session-manager.js?v=theme-sync-1"
     ></script>
-    <script defer src="../scripts/intro-animacion.js"></script>
     <script defer src="../scripts/accesibilidad.js"></script>
   </body>
 </html>
