@@ -324,7 +324,7 @@
         const recientes = $('comprasRecientes');
         try {
             const ventas = await Api.get('/api/ventas', { id_cliente: ID });
-            $('totalCompras').textContent = ventas.filter((v) => v.estado === 'Pagada').length;
+            $('totalCompras').textContent = ventas.length;
             const [resultadoPedidos, ...resultadosDetalles] = await Promise.allSettled([
                 Api.get('/api/pedidos', { id_cliente: ID }),
                 ...ventas.map((v) => Api.get('/api/ventas/' + v.codigo_venta + '/detalles'))
