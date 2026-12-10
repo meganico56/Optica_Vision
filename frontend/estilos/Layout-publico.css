@@ -1,5 +1,9 @@
 
 /* ---------- Header ---------- */
+#header {
+  height: 88px;
+}
+
 .navbar {
   display: flex;
   justify-content: space-between;
@@ -9,16 +13,12 @@
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--border);
-  position: sticky;
+  position: fixed;
   top: 0;
+  left: 0;
+  right: 0;
   z-index: 1000;
   transition: padding 0.3s ease, box-shadow 0.3s ease, background 0.3s ease;
-}
-
-/* inicio.js agrega .scrolled al bajar */
-.navbar.scrolled {
-  padding: 0.7rem 5%;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
 }
 
 .logo { display: flex; align-items: center; }

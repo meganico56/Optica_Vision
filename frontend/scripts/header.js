@@ -60,7 +60,7 @@
 `;
 
   var lugar = document.getElementById("header");
-  if (lugar) lugar.outerHTML = HTML;
+  if (lugar) lugar.innerHTML = HTML;
 
   // Marca como activa el enlace de la página actual
   var pagina = location.pathname.split("/").pop() || "inicio.html";
@@ -68,20 +68,4 @@
     if (a.getAttribute("href") === pagina) a.classList.add("activo");
   });
 
-  // El navbar se compacta al bajar
-  var navbar = document.querySelector(".navbar");
-  var pendiente = false;
-
-  function actualizar() {
-    if (navbar) navbar.classList.toggle("scrolled", window.scrollY > 40);
-    pendiente = false;
-  }
-
-  actualizar();
-  window.addEventListener("scroll", function () {
-    if (!pendiente) {
-      pendiente = true;
-      requestAnimationFrame(actualizar);
-    }
-  }, { passive: true });
 })();

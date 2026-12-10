@@ -1,6 +1,5 @@
 // inicio.js — Optimizado para rendimiento
-// Comportamiento de la página de Inicio: animaciones, carruseles,
-// navbar scroll y modales de ayuda.
+// Comportamiento de la página de Inicio: animaciones, carruseles y modales de ayuda.
 
 document.addEventListener("DOMContentLoaded", () => {
     const movimientoReducido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
