@@ -68,8 +68,10 @@ document.addEventListener('DOMContentLoaded', function () {
   const zoomHeight = document.getElementById('zoomGlassesHeight');
   const zoomHeightValue = document.getElementById('zoomGlassesHeightValue');
   const zoomResetAdjustments = document.getElementById('zoomResetGlassesAdjustments');
+  const zoomGlassesVisibility = document.getElementById('zoomGlassesVisibility');
   const glassesScale = document.getElementById('glassesScale');
   const glassesHeight = document.getElementById('glassesHeight');
+  const glassesVisibility = document.getElementById('glassesVisibility');
   const glassesOverlay = document.getElementById('glassesOverlayImg');
   const glassesLayer = document.getElementById('camGlassesLayer');
   const tryOnModelViewer = document.getElementById('tryOnModelViewer');
@@ -180,9 +182,10 @@ document.addEventListener('DOMContentLoaded', function () {
       tryOnModelViewer.getAttribute('src') &&
       zoomTryOnModelViewer.dataset.failed !== 'true'
     );
-    zoomGlassesOverlay.hidden = !detected || use3dModel;
+    const glassesHidden = glassesLayer?.classList.contains('glasses-hidden');
+    zoomGlassesOverlay.hidden = !detected || use3dModel || glassesHidden;
     if (zoomTryOnModelViewer) {
-      zoomTryOnModelViewer.hidden = !use3dModel;
+      zoomTryOnModelViewer.hidden = !use3dModel || glassesHidden;
     }
     if (!detected) return;
 
@@ -244,8 +247,18 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!zoomScale || !zoomScaleValue || !zoomHeight || !zoomHeightValue) return;
     if (glassesScale) zoomScale.value = glassesScale.value;
     if (glassesHeight) zoomHeight.value = glassesHeight.value;
+    if (zoomGlassesVisibility && glassesVisibility) {
+      zoomGlassesVisibility.checked = glassesVisibility.checked;
+    }
     zoomScaleValue.textContent = `${zoomScale.value}%`;
     zoomHeightValue.textContent = `${zoomHeight.value}%`;
+  }
+
+  if (zoomGlassesVisibility && glassesVisibility) {
+    zoomGlassesVisibility.addEventListener('change', () => {
+      glassesVisibility.checked = zoomGlassesVisibility.checked;
+      glassesVisibility.dispatchEvent(new Event('change', { bubbles: true }));
+    });
   }
 
   function applyZoomAdjustment(zoomControl, mainControl) {
@@ -264,6 +277,11 @@ document.addEventListener('DOMContentLoaded', function () {
     zoomResetAdjustments.addEventListener('click', () => {
       if (zoomScale) zoomScale.value = '100';
       if (zoomHeight) zoomHeight.value = '0';
+      if (zoomGlassesVisibility) zoomGlassesVisibility.checked = true;
+      if (glassesVisibility) {
+        glassesVisibility.checked = true;
+        glassesVisibility.dispatchEvent(new Event('change', { bubbles: true }));
+      }
       if (glassesScale) glassesScale.value = '100';
       if (glassesHeight) glassesHeight.value = '0';
       const mainAdjustment = glassesScale || glassesHeight;

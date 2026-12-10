@@ -31,6 +31,7 @@
   const glassesScaleValue = document.getElementById("glassesScaleValue");
   const glassesHeight = document.getElementById("glassesHeight");
   const glassesHeightValue = document.getElementById("glassesHeightValue");
+  const glassesVisibility = document.getElementById("glassesVisibility");
   const resetAdjustmentsBtn = document.getElementById("resetGlassesAdjustments");
   const tryOnCard = tryOnBtn && tryOnBtn.closest(".try-on-card");
 
@@ -49,6 +50,7 @@
     !glassesScaleValue ||
     !glassesHeight ||
     !glassesHeightValue ||
+    !glassesVisibility ||
     !resetAdjustmentsBtn ||
     !tryOnError ||
     !tryOnStatus ||
@@ -78,7 +80,9 @@
   let hasCurrentModel = false;
   let currentModelUrl = "";
   let frontFacingModelUrl = "";
-  let templesVisible = false;
+  let leftFacingModelUrl = "";
+  let rightFacingModelUrl = "";
+  let templeSide = "front";
   let modelOverlayImage = "";
   let filteredPose = null;
   let lastPoseTime = null;
@@ -154,7 +158,15 @@
       producto.modelo_3d === "gafas.glb"
         ? "../modelos_gafas/gafas-frontal.glb"
         : currentModelUrl;
-    templesVisible = false;
+    leftFacingModelUrl =
+      producto.modelo_3d === "gafas.glb"
+        ? "../modelos_gafas/gafas-lado-izquierdo.glb"
+        : "";
+    rightFacingModelUrl =
+      producto.modelo_3d === "gafas.glb"
+        ? "../modelos_gafas/gafas-lado-derecho.glb"
+        : "";
+    templeSide = "front";
     hasCurrentModel = Boolean(
       currentModelUrl && productModelViewer && tryOnModelViewer,
     );
@@ -195,9 +207,19 @@
   resetAdjustmentsBtn.addEventListener("click", () => {
     glassesScale.value = "100";
     glassesHeight.value = "0";
+    glassesVisibility.checked = true;
     renderAdjustments();
+    setGlassesVisibility(true);
+  });
+  glassesVisibility.addEventListener("change", () => {
+    setGlassesVisibility(glassesVisibility.checked);
   });
   renderAdjustments();
+
+  function setGlassesVisibility(visible) {
+    glassesLayer.classList.toggle("glasses-hidden", !visible);
+    window.dispatchEvent(new Event("bv:tryon-frame"));
+  }
 
   async function startTryOn() {
     if (tryOnActive || activateCamBtn.disabled) return;
@@ -722,16 +744,41 @@
   }
 
   function updateTempleVisibility(yaw) {
-    if (!frontFacingModelUrl || frontFacingModelUrl === currentModelUrl) return;
+    if (leftFacingModelUrl && rightFacingModelUrl) {
+      const yawMagnitude = Math.abs(yaw);
+      let nextSide = templeSide;
+      if (templeSide === "front") {
+        if (yawMagnitude >= TEMPLES_SHOW_YAW) {
+          nextSide = yaw > 0 ? "left" : "right";
+        }
+      } else if (yawMagnitude <= TEMPLES_HIDE_YAW) {
+        nextSide = "front";
+      } else if (
+        (templeSide === "left" && yaw < 0) ||
+        (templeSide === "right" && yaw > 0)
+      ) {
+        nextSide = yaw > 0 ? "left" : "right";
+      }
+      if (nextSide === templeSide) return;
+      templeSide = nextSide;
+    } else {
+      if (!frontFacingModelUrl || frontFacingModelUrl === currentModelUrl) return;
+      const yawMagnitude = Math.abs(yaw);
+      const shouldShowTemples = templeSide !== "front"
+        ? yawMagnitude > TEMPLES_HIDE_YAW
+        : yawMagnitude >= TEMPLES_SHOW_YAW;
+      const nextSide = shouldShowTemples ? "both" : "front";
+      if (nextSide === templeSide) return;
+      templeSide = nextSide;
+    }
 
-    const yawMagnitude = Math.abs(yaw);
-    const shouldShowTemples = templesVisible
-      ? yawMagnitude > TEMPLES_HIDE_YAW
-      : yawMagnitude >= TEMPLES_SHOW_YAW;
-    if (shouldShowTemples === templesVisible) return;
-
-    templesVisible = shouldShowTemples;
-    const modelUrl = templesVisible ? currentModelUrl : frontFacingModelUrl;
+    const modelUrl = templeSide === "left"
+      ? leftFacingModelUrl
+      : templeSide === "right"
+        ? rightFacingModelUrl
+        : templeSide === "both"
+          ? currentModelUrl
+          : frontFacingModelUrl || currentModelUrl;
     if (tryOnModelViewer.getAttribute("src") === modelUrl) return;
 
     tryOnModelViewer.dataset.loaded = "false";
@@ -771,7 +818,7 @@
     lastPoseTime = null;
     poseSource = null;
     handPinched = false;
-    templesVisible = false;
+    templeSide = "front";
     colGallery.classList.remove("try-on-active");
     cameraFeed.classList.remove("active");
     glassesLayer.classList.remove("active", "has-face", "use-3d-model");
