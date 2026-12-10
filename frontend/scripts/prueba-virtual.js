@@ -214,11 +214,37 @@
   glassesVisibility.addEventListener("change", () => {
     setGlassesVisibility(glassesVisibility.checked);
   });
+  document.addEventListener("keydown", (event) => {
+    if (
+      !event.ctrlKey ||
+      event.altKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      event.repeat ||
+      event.key.toLowerCase() !== "g"
+    ) {
+      return;
+    }
+
+    const target = event.target;
+    if (
+      target instanceof HTMLElement &&
+      (target.isContentEditable ||
+        target.matches("textarea, select, input:not([type='checkbox']):not([type='radio']):not([type='button']):not([type='submit']):not([type='reset']):not([type='range'])"))
+    ) {
+      return;
+    }
+
+    event.preventDefault();
+    glassesVisibility.checked = !glassesVisibility.checked;
+    glassesVisibility.dispatchEvent(new Event("change", { bubbles: true }));
+  });
   renderAdjustments();
 
   function setGlassesVisibility(visible) {
     glassesLayer.classList.toggle("glasses-hidden", !visible);
     window.dispatchEvent(new Event("bv:tryon-frame"));
+    window.dispatchEvent(new Event("bv:tryon-visibility"));
   }
 
   async function startTryOn() {

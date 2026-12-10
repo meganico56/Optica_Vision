@@ -294,6 +294,7 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   window.addEventListener('bv:tryon-frame', syncZoomGlasses);
+  window.addEventListener('bv:tryon-visibility', syncZoomAdjustments);
   window.addEventListener('bv:tryon-adjustments', syncZoomAdjustments);
   window.addEventListener('bv:tryon-closed', closeZoomModal);
   window.addEventListener('resize', syncZoomGlasses);

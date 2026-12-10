@@ -417,6 +417,11 @@ body > * { position: relative; z-index: 1; }
 .try-on-visibility-toggle input {
   width:16px; height:16px; margin:0; accent-color:var(--gold); cursor:pointer;
 }
+.try-on-visibility-toggle kbd {
+  margin-left:auto; padding:2px 5px; border:1px solid var(--panel-border);
+  border-radius:4px; color:var(--ink-soft); font:600 9px var(--font-sans);
+  letter-spacing:0; text-transform:none;
+}
 .try-on-visibility-toggle input:focus-visible { outline:2px solid var(--gold); outline-offset:3px; }
 .try-on-reset {
   grid-column:1 / -1; justify-self:end; padding:7px 12px;
