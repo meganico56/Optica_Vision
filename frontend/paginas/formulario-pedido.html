@@ -106,13 +106,21 @@
               <input type="text" id="direccion" name="direccion" placeholder=" " maxlength="20" required autocomplete="street-address">
               <label for="direccion">Dirección <span class="required-mark" aria-hidden="true">*</span></label>
             </div>
-            <div class="field">
-              <input type="text" id="departamento" name="departamento" placeholder=" " required autocomplete="address-level1">
+            <div class="field field--select">
               <label for="departamento">Departamento <span class="required-mark" aria-hidden="true">*</span></label>
+              <select id="departamento" name="departamento" required autocomplete="address-level1">
+                <option value="" selected disabled>Selecciona un departamento</option>
+              </select>
             </div>
-            <div class="field">
-              <input type="text" id="ciudad" name="ciudad" placeholder=" " required autocomplete="address-level2">
+            <div class="field field--select">
               <label for="ciudad">Ciudad <span class="required-mark" aria-hidden="true">*</span></label>
+              <select id="ciudad" name="ciudad" required autocomplete="address-level2" disabled>
+                <option value="" selected disabled>Primero selecciona un departamento</option>
+              </select>
+            </div>
+            <div class="field field--full" id="ciudadOtraField" hidden>
+              <input type="text" id="ciudadOtra" placeholder=" " maxlength="60" autocomplete="address-level2">
+              <label for="ciudadOtra">Escribe el nombre de tu ciudad <span class="required-mark" aria-hidden="true">*</span></label>
             </div>
             <div class="field field--full">
               <input type="text" id="indicaciones" name="indicaciones" placeholder=" " autocomplete="off">
@@ -226,6 +234,7 @@
 <script src="../scripts/api.js"></script>
 <script src="../scripts/sesion.js"></script>
 <script src="../scripts/carrito.js"></script>
+<script src="../scripts/localidades-colombia.js"></script>
 <script src="../scripts/procesamiento-formulario.js"></script>
 <script src="../scripts/session-manager.js?v=theme-sync-1"></script>
 

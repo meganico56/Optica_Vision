@@ -238,7 +238,8 @@ img { display: block; }
 .field--full{ grid-column: 1 / -1; }
 
 .field{ position: relative; }
-.field input{
+.field input,
+.field select{
   width: 100%;
   border: none;
   border-bottom: 1px solid rgba(36,31,25,0.25);
@@ -250,7 +251,23 @@ img { display: block; }
   outline: none;
   transition: border-color .2s ease;
 }
-.field input:focus{ border-color: var(--gold); }
+.field input:focus,
+.field select:focus{ border-color: var(--gold); }
+.field select{
+  min-height: 50px;
+  padding: 17px 12px 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 14px;
+}
+.field select:disabled{ color: var(--ink-soft); cursor: not-allowed; }
+.field select:focus{
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px var(--gold-subtle);
+}
+.field select option{ color: var(--ink); background: var(--bg); }
 .field label{
   position: absolute;
   left: 2px;
@@ -262,7 +279,9 @@ img { display: block; }
   transition: transform .18s ease, color .18s ease, top .18s ease;
 }
 .field input:focus + label,
-.field input:not(:placeholder-shown) + label{
+.field input:not(:placeholder-shown) + label,
+.field select:focus + label,
+.field select:valid + label{
   top: -12px;
   transform: scale(0.78);
   color: var(--gold);
@@ -501,9 +520,11 @@ img { display: block; }
 }
 
 .field input:focus-visible,
+.field select:focus-visible,
 .prescription-grid input:focus-visible { outline: none; }
 
-.field input:focus-visible { border-bottom-width: 2px; }
+.field input:focus-visible,
+.field select:focus-visible { border-bottom-width: 2px; }
 
 /* Mensajes de validación dentro del checkout */
 .checkout-form-wrap .mensaje-error { margin: 0 0 1.5rem; }
@@ -797,7 +818,8 @@ body {
   font-size: 14px;
 }
 
-.field input:focus {
+.field input:focus,
+.field select:focus {
   border-color: var(--gold);
   box-shadow: 0 0 0 3px var(--gold-subtle);
 }
@@ -813,6 +835,27 @@ body {
   top: 3px;
   transform: scale(0.75);
   color: var(--gold-dark);
+}
+
+.field select:focus + label,
+.field select:valid + label {
+  top: 3px;
+  transform: scale(0.75);
+  color: var(--gold-dark);
+}
+
+.field--select label {
+  position: static;
+  display: block;
+  margin: 0 0 8px;
+  font-size: 13px;
+  line-height: 1.4;
+  transform: none;
+  pointer-events: auto;
+}
+
+.field--select select {
+  padding: 12px;
 }
 
 .required-mark {
@@ -959,6 +1002,7 @@ body {
 }
 
 :root.dark-mode .field input,
+:root.dark-mode .field select,
 :root.dark-mode .prescription-grid input,
 :root.dark-mode .choice {
   border-color: rgba(204, 164, 59, 0.22);

@@ -23,6 +23,93 @@ document.addEventListener('DOMContentLoaded', function () {
     const documentoInput = document.getElementById('documento');
     const telefonoInput = document.getElementById('telefono');
     const botonEnviar = form.querySelector('.submit-btn');
+    const departamentoSelect = document.getElementById('departamento');
+    const ciudadSelect = document.getElementById('ciudad');
+    const ciudadOtraField = document.getElementById('ciudadOtraField');
+    const ciudadOtraInput = document.getElementById('ciudadOtra');
+    const localidades = window.LocalidadesColombia;
+
+    function agregarOpcion(select, texto, valor, deshabilitada) {
+        const opcion = document.createElement('option');
+        opcion.textContent = texto;
+        opcion.value = valor;
+        opcion.disabled = Boolean(deshabilitada);
+        select.appendChild(opcion);
+    }
+
+    function cargarCiudades(departamento) {
+        ciudadSelect.innerHTML = '';
+        agregarOpcion(
+            ciudadSelect,
+            departamento ? 'Selecciona una ciudad' : 'Primero selecciona un departamento',
+            '',
+            true
+        );
+
+        const ciudades = localidades[departamento] || [];
+        ciudades.forEach((ciudad) => agregarOpcion(ciudadSelect, ciudad, ciudad));
+        if (departamento) {
+            agregarOpcion(ciudadSelect, 'Otra ciudad...', '__otra__');
+        }
+
+        ciudadSelect.disabled = !departamento;
+        ciudadSelect.value = '';
+        ciudadOtraInput.value = '';
+        ciudadOtraInput.required = false;
+        ciudadOtraField.hidden = true;
+    }
+
+    Object.keys(localidades).forEach((departamento) => {
+        agregarOpcion(departamentoSelect, departamento, departamento);
+    });
+
+    departamentoSelect.addEventListener('change', function () {
+        cargarCiudades(this.value);
+    });
+
+    ciudadSelect.addEventListener('change', function () {
+        const esOtraCiudad = this.value === '__otra__';
+        ciudadOtraField.hidden = !esOtraCiudad;
+        ciudadOtraInput.required = esOtraCiudad;
+        if (!esOtraCiudad) {
+            ciudadOtraInput.value = '';
+        }
+    });
+
+    function normalizarUbicacion(valor) {
+        return String(valor || '')
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLocaleLowerCase('es-CO')
+            .trim();
+    }
+
+    function seleccionarCiudadPerfil(ciudadPerfil, departamentoPerfil) {
+        const ciudadNormalizada = normalizarUbicacion(ciudadPerfil);
+        if (!ciudadNormalizada) return;
+
+        const departamentos = Object.entries(localidades);
+        const departamentoEncontrado = departamentos.find(([nombre, ciudades]) =>
+            (departamentoPerfil && normalizarUbicacion(nombre) === normalizarUbicacion(departamentoPerfil)) ||
+            ciudades.some((ciudad) => normalizarUbicacion(ciudad) === ciudadNormalizada)
+        );
+
+        if (!departamentoEncontrado) return;
+
+        departamentoSelect.value = departamentoEncontrado[0];
+        cargarCiudades(departamentoEncontrado[0]);
+        const ciudadEncontrada = departamentoEncontrado[1].find(
+            (ciudad) => normalizarUbicacion(ciudad) === ciudadNormalizada
+        );
+        if (ciudadEncontrada) {
+            ciudadSelect.value = ciudadEncontrada;
+        } else {
+            ciudadSelect.value = '__otra__';
+            ciudadOtraField.hidden = false;
+            ciudadOtraInput.required = true;
+            ciudadOtraInput.value = String(ciudadPerfil).slice(0, ciudadOtraInput.maxLength);
+        }
+    }
 
     function restringirCaracteres(campo, caracteresNoPermitidos) {
         campo.addEventListener('input', function () {
@@ -83,8 +170,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     documento: perfil.num_documento,
                     correo: perfil.correo,
                     telefono: perfil.telefono,
-                    direccion: perfil.direccion,
-                    ciudad: perfil.ciudad
+                    direccion: perfil.direccion
                 };
 
                 Object.entries(camposPerfil).forEach(([id, valor]) => {
@@ -102,6 +188,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         }
                     }
                 });
+                seleccionarCiudadPerfil(perfil.ciudad, perfil.departamento);
             })
             .catch((error) => {
                 console.error('No se pudieron cargar los datos del perfil para el pedido.', error);
@@ -142,6 +229,9 @@ document.addEventListener('DOMContentLoaded', function () {
             }
 
             const datos = new FormData(form);
+            if (ciudadSelect.value === '__otra__') {
+                datos.set('ciudad', ciudadOtraInput.value.trim());
+            }
             const observaciones = [
                 'Pedido web',
                 'Nombre: ' + datos.get('nombre'),
