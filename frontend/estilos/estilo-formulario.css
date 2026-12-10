@@ -88,7 +88,7 @@ img { display: block; }
   height: 42px;
 }
 .summary-eyebrow{
-  font-size: 11.5px;
+  font-size: 13px;
   letter-spacing: 0.24em;
   text-transform: uppercase;
   color: var(--gold-light);
@@ -673,8 +673,8 @@ body {
 :root.light-mode .checkout-summary {
   color: var(--text-dark);
   background:
-    radial-gradient(ellipse at 82% 18%, rgba(204, 164, 59, 0.16), transparent 34%),
-    linear-gradient(155deg, #fffefa 0%, #f8f3e5 100%);
+    radial-gradient(ellipse at 82% 18%, rgba(204, 164, 59, 0.62), transparent 42%),
+    linear-gradient(155deg, #fff8dc 0%, #e5c96d 42%, #cca43b 100%);
   box-shadow: inset -1px 0 0 rgba(176, 140, 47, 0.18);
 }
 
@@ -712,6 +712,15 @@ body {
   color: #625c4e;
 }
 
+:root.light-mode .summary-desc {
+  padding: 15px 17px;
+  border: 1px solid rgba(176, 140, 47, 0.28);
+  border-radius: 14px;
+  background: linear-gradient(120deg, #f1dfaa 0%, #fff1bd 58%, #fffefa 100%);
+  box-shadow: 0 9px 22px rgba(90, 72, 31, 0.12), inset 0 1px 0 #ffffff;
+  color: #403a2d;
+}
+
 :root.light-mode .summary-price-tag {
   background: linear-gradient(135deg, #f4e6bd, #fff9e9);
   box-shadow: 0 8px 22px rgba(90, 72, 31, 0.1);
@@ -738,7 +747,7 @@ body {
   gap: 9px;
   margin: 0 0 10px;
   color: var(--gold-dark);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.17em;
   text-transform: uppercase;
@@ -763,7 +772,7 @@ body {
 }
 
 .step {
-  margin: 0 0 18px;
+  margin: 0 0 42px;
   padding: 25px 26px 27px 78px;
   border: 1px solid var(--border);
   border-radius: 18px;
@@ -776,6 +785,25 @@ body {
   border-color: rgba(204, 164, 59, 0.48);
   box-shadow: 0 12px 30px rgba(34, 31, 24, 0.075);
   transform: translateY(-1px);
+}
+
+:root.light-mode .step {
+  border-color: #25231e;
+  box-shadow: 0 16px 34px rgba(20, 18, 14, 0.22);
+}
+
+:root.light-mode .step:hover {
+  border-color: #171611;
+  z-index: 1;
+  box-shadow: 0 26px 52px rgba(20, 18, 14, 0.4);
+  transform: translateY(-7px);
+}
+
+:root.light-mode .step:focus-within {
+  border-color: #171611;
+  z-index: 1;
+  box-shadow: 0 32px 60px rgba(20, 18, 14, 0.48), 0 10px 22px rgba(20, 18, 14, 0.24);
+  transform: translateY(-9px);
 }
 
 .step:not(:last-of-type)::after {
@@ -994,11 +1022,21 @@ body {
 :root.dark-mode .step {
   border-color: rgba(204, 164, 59, 0.2);
   background: #171613;
-  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 16px 34px rgba(229, 201, 109, 0.24);
 }
 
 :root.dark-mode .step:hover {
   border-color: rgba(229, 201, 109, 0.48);
+  z-index: 1;
+  box-shadow: 0 26px 52px rgba(229, 201, 109, 0.48);
+  transform: translateY(-7px);
+}
+
+:root.dark-mode .step:focus-within {
+  border-color: rgba(229, 201, 109, 0.7);
+  z-index: 1;
+  box-shadow: 0 32px 60px rgba(229, 201, 109, 0.62), 0 10px 22px rgba(229, 201, 109, 0.3);
+  transform: translateY(-9px);
 }
 
 :root.dark-mode .field input,
@@ -1027,6 +1065,34 @@ body {
 
 :root.dark-mode .summary-price-tag .tag-amount {
   color: var(--gold-dark);
+}
+
+:root.light-mode .field {
+  transition: transform .2s ease;
+}
+
+:root.light-mode .field input,
+:root.light-mode .field select {
+  border-color: #8d8574;
+  box-shadow: 0 3px 10px rgba(37, 35, 30, 0.08);
+  color: #25231e;
+}
+
+:root.light-mode .field:focus-within {
+  z-index: 1;
+  transform: translateY(-2px);
+}
+
+:root.light-mode .field:focus-within > label {
+  color: #171611;
+}
+
+:root.light-mode .field input:focus,
+:root.light-mode .field select:focus {
+  border-color: #b08c2f;
+  background: #ffffff;
+  box-shadow: 0 15px 32px rgba(37, 35, 30, 0.2), 0 0 0 3px rgba(204, 164, 59, 0.2);
+  color: #171611;
 }
 
 @media (max-width: 980px) {
