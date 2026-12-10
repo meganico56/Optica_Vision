@@ -165,11 +165,13 @@
           </div>
           <div class="data-card profile-staff-card">
             <div class="profile-staff-header">
-              <div
+              <button
+                type="button"
                 class="profile-staff-avatar"
                 id="profileAvatarLarge"
-                aria-label="Imagen de perfil"
-              ></div>
+                aria-label="Ampliar foto de perfil"
+                aria-haspopup="dialog"
+              ></button>
               <div class="profile-staff-avatar-controls">
                 <h2>Foto de perfil</h2>
                 <p>JPG, PNG o WebP. Máximo 5 MB.</p>
@@ -1019,6 +1021,13 @@
       </div>
     </main>
 
+    <dialog class="avatar-preview" id="avatarPreview" aria-label="Foto de perfil ampliada">
+      <button class="avatar-preview-close" id="avatarPreviewClose" type="button" aria-label="Cerrar vista ampliada">
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+      </button>
+      <div class="avatar-preview-image" id="avatarPreviewImage"></div>
+    </dialog>
+
     <dialog id="modal" class="modal">
       <form id="formModal" novalidate>
         <div class="modal-header-bar">
@@ -1110,6 +1119,7 @@
     <script src="../scripts/calendario-personalizado.js"></script>
     <script src="../scripts/panel-admin.js?v=suspension-routing-v5"></script>
     <script src="../scripts/perfil-panel.js"></script>
+    <script src="../scripts/avatar-preview.js"></script>
     <script defer src="../scripts/accesibilidad.js"></script>
   </body>
 </html>

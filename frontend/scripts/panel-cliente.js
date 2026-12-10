@@ -20,51 +20,6 @@
         return;
     }
 
-    const avatar = $('adminAvatar');
-    const avatarPreview = $('avatarPreview');
-    const avatarPreviewImage = $('avatarPreviewImage');
-    const avatarPreviewClose = $('avatarPreviewClose');
-
-    if (avatar && avatarPreview && avatarPreviewImage && avatarPreviewClose) {
-        avatar.addEventListener('click', () => {
-            const foto = avatar.querySelector('img');
-            if (foto) {
-                const copia = foto.cloneNode();
-                copia.alt = 'Foto de perfil ampliada';
-                avatarPreviewImage.replaceChildren(copia);
-            } else {
-                avatarPreviewImage.textContent = avatar.textContent.trim() || '?';
-            }
-            if (typeof avatarPreview.showModal === 'function') {
-                avatarPreview.showModal();
-            } else {
-                avatarPreview.classList.add('avatar-preview-fallback');
-                avatarPreview.setAttribute('open', '');
-            }
-        });
-
-        avatarPreviewClose.addEventListener('click', () => {
-            if (typeof avatarPreview.close === 'function') {
-                avatarPreview.close();
-            } else {
-                avatarPreview.removeAttribute('open');
-            }
-        });
-        avatarPreview.addEventListener('click', (evento) => {
-            if (evento.target === avatarPreview) {
-                if (typeof avatarPreview.close === 'function') {
-                    avatarPreview.close();
-                } else {
-                    avatarPreview.removeAttribute('open');
-                }
-            }
-        });
-        avatarPreview.addEventListener('close', () => {
-            avatarPreviewImage.replaceChildren();
-            avatarPreview.classList.remove('avatar-preview-fallback');
-        });
-    }
-
     // ---------- Ayudas ----------
     // "2026-08-01 10:00:00" -> "01/08/2026" (se corta el texto para evitar problemas de zona horaria)
     function fechaCorta(texto) {
