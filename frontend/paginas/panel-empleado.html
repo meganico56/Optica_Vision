@@ -22,11 +22,15 @@
     </div>
 <nav class="sidebar-nav">
     <a href="#" class="nav-item active" data-section="dashboard"><i class="fa-solid fa-chart-pie"></i><span>Dashboard</span></a>
-    <a href="#" class="nav-item" data-section="perfil"><i class="fa-solid fa-user"></i><span>Mi perfil</span></a>
     <a href="#" class="nav-item" data-section="inventario" data-roles="Vendedor"><i class="fa-solid fa-glasses"></i><span>Catálogo e inventario</span></a>
     <a href="#" class="nav-item" data-section="ventas" data-roles="Vendedor"><i class="fa-solid fa-cash-register"></i><span>Ventas y devoluciones</span></a>
     <a href="#" class="nav-item" data-section="citas" data-roles="Vendedor"><i class="fa-solid fa-calendar-check"></i><span>Citas</span></a>
     <a href="#" class="nav-item" data-section="reportes" data-roles="Vendedor"><i class="fa-solid fa-file-invoice"></i><span>Reportes</span></a>
+<div class="nav-separator" role="separator"><span>Mi cuenta</span></div>
+<a href="#" class="nav-item" data-section="perfil"><i class="fa-solid fa-user"></i><span>Mi perfil</span></a>
+<a href="#" class="nav-item" data-section="mis-compras"><i class="fa-solid fa-bag-shopping"></i><span>Mis compras</span></a>
+<a href="#" class="nav-item" data-section="mis-citas"><i class="fa-solid fa-calendar-day"></i><span>Mis citas</span></a>
+<a href="#" class="nav-item" data-section="mis-recetas"><i class="fa-solid fa-file-medical"></i><span>Mis recetas</span></a>
 </nav>
 <div class="sidebar-footer">
     <a href="inicio.html" class="store-btn"><i class="fa-solid fa-store"></i><span>Ver tienda</span></a>
@@ -228,6 +232,58 @@
 <div class="reporte-grid" id="gridReportes"></div>
 </div>
 </div>
+
+<div class="section-content" id="sec-mis-compras">
+<div class="dashboard-container">
+<div class="page-header"><div><h1 class="page-title">Mis compras</h1><p class="page-subtitle">Tus compras como cliente</p></div></div>
+<div class="cuenta-lista" id="listaMisCompras"></div>
+</div>
+</div>
+
+<div class="section-content" id="sec-mis-citas">
+<div class="dashboard-container">
+<div class="page-header"><div><h1 class="page-title">Mis citas</h1><p class="page-subtitle">Tus citas en la óptica como cliente</p></div><a href="agendar-cita.html" class="btn-primary"><i class="fa-solid fa-calendar-plus"></i> Nueva cita</a></div>
+<div class="cuenta-lista" id="listaMisCitas"></div>
+</div>
+</div>
+
+<div class="section-content" id="sec-mis-recetas">
+<div class="dashboard-container">
+<div class="page-header"><div><h1 class="page-title">Mis recetas</h1><p class="page-subtitle">Tus fórmulas registradas por la óptica</p></div></div>
+<div class="cuenta-lista" id="listaMisRecetas"></div>
+</div>
+</div>
+
+<template id="tplMiCompra">
+<div class="order-card">
+<div class="order-header"><div class="order-id"></div><div class="order-date"></div><span class="order-status"></span></div>
+<div class="order-body"><div class="order-products"></div><div class="order-total"><span>Total:</span><span class="total-amount"></span></div></div>
+<div class="order-footer"><button class="btn-ghost" type="button" data-accion="detalle">Ver detalle</button></div>
+</div>
+</template>
+
+<template id="tplMiCita">
+<div class="appointment-card">
+<div class="appointment-date"><div class="date-day"></div><div class="date-month"></div><div class="date-year"></div></div>
+<div class="appointment-info"><h4></h4><p class="cita-hora"><i class="fa-solid fa-clock"></i> <span></span></p><p class="cita-atiende"><i class="fa-solid fa-user"></i> <span></span></p><span class="appointment-status"></span></div>
+<div class="appointment-actions"><button class="btn-ghost danger" type="button" data-accion="cancelar">Cancelar cita</button></div>
+</div>
+</template>
+
+<template id="tplMiReceta">
+<div class="prescription-card">
+<div class="prescription-header">
+<div class="prescription-icon"><i class="fa-solid fa-file-medical"></i></div>
+<div class="prescription-info"><h4></h4><p class="rec-emision"></p><p class="rec-vence"></p></div>
+<span class="prescription-status"></span>
+</div>
+<div class="prescription-details">
+<div class="eye-data" data-ojo="od"><h5>Ojo derecho</h5><p>Esfera: <span data-campo="esfera"></span></p><p>Cilindro: <span data-campo="cilindro"></span></p><p>Eje: <span data-campo="eje"></span></p><p>Adición: <span data-campo="adicion"></span></p></div>
+<div class="eye-data" data-ojo="oi"><h5>Ojo izquierdo</h5><p>Esfera: <span data-campo="esfera"></span></p><p>Cilindro: <span data-campo="cilindro"></span></p><p>Eje: <span data-campo="eje"></span></p><p>Adición: <span data-campo="adicion"></span></p></div>
+</div>
+<p class="rec-extra"></p>
+</div>
+</template>
 </main>
 <dialog class="avatar-preview" id="avatarPreview" aria-label="Foto de perfil ampliada">
 <button class="avatar-preview-close" id="avatarPreviewClose" type="button" aria-label="Cerrar vista ampliada"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
@@ -253,6 +309,7 @@
 <script src="../scripts/panel-navegacion.js?v=theme-sync-1"></script>
 <script src="../scripts/panel-admin.js"></script>
 <script src="../scripts/perfil-panel.js"></script>
+<script src="../scripts/panel-cuenta.js"></script>
 <script src="../scripts/avatar-preview.js"></script>
 
 <script defer src="../scripts/accesibilidad.js"></script>
