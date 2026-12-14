@@ -16,7 +16,7 @@ document.addEventListener("DOMContentLoaded", () => {
         let tecladoActivo = false;
         let posicionCursor = { x: 0.5, y: 0.5 };
         let indiceRutaCursor = 0;
-        const puntoContactoCursor = { x: 0.93, y: 0.4 };
+        const puntoContactoCursor = { x: 0.963, y: 0.597 };
         const rutaCursor = [
             { x: 0.26, y: 0.3 },
             { x: 0.72, y: 0.32 },
@@ -111,14 +111,14 @@ document.addEventListener("DOMContentLoaded", () => {
             }, 120);
         }
 
-        function programarGuia() {
+        function programarGuia(espera = 0) {
             clearTimeout(temporizadorGuia);
-            if (punteroActivo || tecladoActivo) return;
+            if (punteroActivo || tecladoActivo || !modeloPodio.loaded) return;
             temporizadorGuia = setTimeout(() => {
                 if (!modeloPodio.loaded) return;
                 posicionCursor = { x: 0.5, y: 0.5 };
                 moverModeloConGuia();
-            }, 4500);
+            }, espera);
         }
 
         modeloPodio.addEventListener("pointerdown", () => {
@@ -128,11 +128,11 @@ document.addEventListener("DOMContentLoaded", () => {
         window.addEventListener("pointerup", () => {
             if (!punteroActivo) return;
             punteroActivo = false;
-            programarGuia();
+            programarGuia(4500);
         });
         window.addEventListener("pointercancel", () => {
             punteroActivo = false;
-            programarGuia();
+            programarGuia(4500);
         });
         modeloPodio.addEventListener("keydown", () => {
             tecladoActivo = true;
@@ -140,7 +140,7 @@ document.addEventListener("DOMContentLoaded", () => {
         });
         modeloPodio.addEventListener("keyup", () => {
             tecladoActivo = false;
-            programarGuia();
+            programarGuia(4500);
         });
 
         if (modeloPodio.loaded) programarGuia();
@@ -177,6 +177,16 @@ document.addEventListener("DOMContentLoaded", () => {
         let alCargarModelo = null;
         let alFallarModelo = null;
         const INTERVALO_MODELOS_3D = 4000;
+
+        function precargarSiguienteModelo() {
+            const siguienteModelo = modelos3dInicio[1];
+            const precarga = document.createElement("link");
+            precarga.rel = "prefetch";
+            precarga.as = "fetch";
+            precarga.crossOrigin = "anonymous";
+            precarga.href = `../Modelos_3D/${siguienteModelo.archivo}`;
+            document.head.append(precarga);
+        }
 
         function detenerRotacionModelos3d() {
             clearTimeout(temporizadorModelos3d);
@@ -290,6 +300,7 @@ document.addEventListener("DOMContentLoaded", () => {
         actualizarIndicadores();
 
         if (modeloCargado) {
+            precargarSiguienteModelo();
             programarRotacionModelos3d();
         } else {
             const rutaInicial = visorModelos3d.getAttribute("src");
@@ -301,6 +312,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     return;
                 }
                 modeloCargado = true;
+                if (visorModelos3d.loaded) precargarSiguienteModelo();
                 programarRotacionModelos3d();
             };
             visorModelos3d.addEventListener("load", iniciarAlCargar, { once: true });

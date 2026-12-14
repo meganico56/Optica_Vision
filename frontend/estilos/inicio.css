@@ -136,6 +136,10 @@ html { scroll-behavior: smooth; }
     cursor: grabbing;
 }
 
+.glasses-model::part(default-progress-bar) {
+    display: none;
+}
+
 .cursor-modelo3d {
     position: absolute;
     z-index: 4;
@@ -152,21 +156,21 @@ html { scroll-behavior: smooth; }
         visibility 0s linear 0.2s;
 }
 
-.cursor-modelo3d-visor {
+.cursor-modelo3d-svg {
     display: block;
     width: 100%;
     height: 100%;
     filter: drop-shadow(0 4px 5px rgba(35, 29, 15, 0.38));
+    overflow: visible;
     pointer-events: none;
     transform-origin: center;
-    --poster-color: transparent;
     transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .cursor-modelo3d::after {
     position: absolute;
-    top: 40%;
-    left: 93%;
+    top: 59.7%;
+    left: 96.3%;
     width: 18px;
     height: 18px;
     border: 2px solid rgba(204, 164, 59, 0.85);
@@ -184,11 +188,11 @@ html { scroll-behavior: smooth; }
     transition-delay: 0s;
 }
 
-.cursor-modelo3d.is-presionado .cursor-modelo3d-visor {
+.cursor-modelo3d.is-presionado .cursor-modelo3d-svg {
     transform: scale(0.88);
 }
 
-.cursor-modelo3d.is-desplazando .cursor-modelo3d-visor {
+.cursor-modelo3d.is-desplazando .cursor-modelo3d-svg {
     animation: giroCursorDivertido var(--duracion-arrastre, 0.9s)
         linear both;
     will-change: transform;
