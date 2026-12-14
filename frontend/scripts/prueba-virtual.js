@@ -5,7 +5,7 @@
   const TASKS_URL = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VERSION}`;
   const WASM_URL = `${TASKS_URL}/wasm`;
   const MODEL_URL =
-    "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
+    "../modelos_gafas/face_landmarker.task";
   const HAND_MODEL_URL =
     "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
   const RUTA_IMAGENES = "../imagenes/productos/";
@@ -24,6 +24,7 @@
   const glassesOverlay = document.getElementById("glassesOverlayImg");
   const productModelViewer = document.getElementById("productModelViewer");
   const tryOnModelViewer = document.getElementById("tryOnModelViewer");
+  const tryOnThreeCanvas = document.getElementById("tryOnThreeCanvas");
   const camModeBadge = document.getElementById("camModeBadge");
   const modelCards = document.getElementById("modelosPrueba");
   const mainShell = document.getElementById("mainShell");
@@ -44,6 +45,7 @@
     !glassesLayer ||
     !glassesOverlay ||
     !tryOnModelViewer ||
+    !tryOnThreeCanvas ||
     !camModeBadge ||
     !mainShell ||
     !glassesScale ||
@@ -88,6 +90,16 @@
   let lastPoseTime = null;
   let poseSource = null;
   let handPinched = false;
+  let lastFaceDetectTime = -Infinity;
+  let lastHandDetectTime = -Infinity;
+  let lostFaceFrames = 0;
+  let lastDetectedFace = null;
+  let lastDetectedHand = null;
+  let poseVelocity = null;
+  let threeRuntime = null;
+  let threeModelGroup = null;
+  let threeNormalizedScale = 1;
+  let threeLoadedUrl = "";
 
   function setStatus(message) {
     if (tryOnStatus.textContent === message && tryOnStatus.hidden === !message) return;
@@ -299,6 +311,12 @@
       lastPoseTime = null;
       poseSource = null;
       handPinched = false;
+      lostFaceFrames = 0;
+      lastDetectedFace = null;
+      lastDetectedHand = null;
+      poseVelocity = null;
+      lastFaceDetectTime = -Infinity;
+      lastHandDetectTime = -Infinity;
       colGallery.classList.add("try-on-active");
       cameraFeed.classList.add("active");
       glassesLayer.classList.add("active");
@@ -446,6 +464,110 @@
     });
   }
 
+  async function ensureThreeRuntime() {
+    if (threeRuntime) return threeRuntime;
+    const THREE = await import("three");
+    const { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js");
+    const renderer = new THREE.WebGLRenderer({
+      canvas: tryOnThreeCanvas,
+      alpha: true,
+      antialias: true,
+      preserveDrawingBuffer: true,
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setClearColor(0x000000, 0);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.OrthographicCamera(0, 1, 1, 0, -100, 100);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x3b3428, 2.2));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 2.4);
+    keyLight.position.set(0, 120, 180);
+    scene.add(keyLight);
+    const fillLight = new THREE.DirectionalLight(0xddeeff, 1.2);
+    fillLight.position.set(-150, 20, 120);
+    scene.add(fillLight);
+
+    threeRuntime = {
+      THREE,
+      renderer,
+      scene,
+      camera,
+      loader: new GLTFLoader(),
+    };
+    resizeThreeCanvas();
+    return threeRuntime;
+  }
+
+  function resizeThreeCanvas() {
+    if (!threeRuntime) return;
+    const width = mainShell.clientWidth;
+    const height = mainShell.clientHeight;
+    if (!width || !height) return;
+    threeRuntime.renderer.setSize(width, height, false);
+    threeRuntime.camera.left = 0;
+    threeRuntime.camera.right = width;
+    threeRuntime.camera.top = height;
+    threeRuntime.camera.bottom = 0;
+    threeRuntime.camera.updateProjectionMatrix();
+  }
+
+  async function loadThreeGlassesModel(modelUrl) {
+    if (!modelUrl || threeLoadedUrl === modelUrl) return;
+    const runtime = await ensureThreeRuntime();
+    const gltf = await runtime.loader.loadAsync(modelUrl);
+    if (threeModelGroup) {
+      runtime.scene.remove(threeModelGroup);
+      threeModelGroup.traverse((object) => {
+        if (object.geometry) object.geometry.dispose();
+        if (object.material) {
+          const materials = Array.isArray(object.material)
+            ? object.material
+            : [object.material];
+          materials.forEach((material) => material.dispose());
+        }
+      });
+    }
+
+    threeModelGroup = gltf.scene;
+    runtime.scene.add(threeModelGroup);
+    const box = new runtime.THREE.Box3().setFromObject(threeModelGroup);
+    const size = box.getSize(new runtime.THREE.Vector3());
+    const center = box.getCenter(new runtime.THREE.Vector3());
+    threeModelGroup.position.sub(center);
+    threeNormalizedScale = size.x > 0 ? 1 / size.x : 1;
+    threeLoadedUrl = modelUrl;
+    tryOnThreeCanvas.hidden = false;
+    resizeThreeCanvas();
+  }
+
+  function renderThreeGlasses(pose) {
+    if (!threeRuntime || !threeModelGroup || !threeLoadedUrl) {
+      return false;
+    }
+    resizeThreeCanvas();
+    const width = pose.width * (Number(glassesScale.value) / 100);
+    const height =
+      glassesOverlay.naturalWidth > 0
+        ? width * (glassesOverlay.naturalHeight / glassesOverlay.naturalWidth)
+        : width * 0.4;
+    const centerY =
+      pose.y -
+      height * 0.02 +
+      (Number(glassesHeight.value) / 100) * height;
+
+    threeModelGroup.scale.setScalar(threeNormalizedScale * width);
+    threeModelGroup.position.set(pose.x, centerY, 0);
+    threeModelGroup.rotation.set(
+      clamp(pose.pitch * 0.75, -0.5, 0.5),
+      clamp(pose.yaw * 1.15, -0.85, 0.85),
+      -pose.angle,
+    );
+    threeRuntime.renderer.render(threeRuntime.scene, threeRuntime.camera);
+    tryOnThreeCanvas.hidden = false;
+    return true;
+  }
+
   function loadTryOnModel() {
     if (!customElements.get("model-viewer")) {
       return Promise.reject(
@@ -454,6 +576,9 @@
     }
 
     const modelUrl = frontFacingModelUrl || currentModelUrl;
+    loadThreeGlassesModel(modelUrl).catch((error) => {
+      console.warn("No se pudo cargar el modelo GLB con Three.js:", error);
+    });
     tryOnModelViewer.hidden = false;
     tryOnModelViewer.style.left = "50%";
     tryOnModelViewer.style.top = "50%";
@@ -513,6 +638,10 @@
           baseOptions: { modelAssetPath: MODEL_URL, delegate: "GPU" },
           runningMode: "VIDEO",
           numFaces: 1,
+          minFaceDetectionConfidence: 0.6,
+          minFacePresenceConfidence: 0.55,
+          minTrackingConfidence: 0.55,
+          outputFacialTransformationMatrixes: true,
         };
         const handOptions = {
           baseOptions: { modelAssetPath: HAND_MODEL_URL, delegate: "GPU" },
@@ -561,16 +690,31 @@
       lastVideoTime = cameraFeed.currentTime;
       try {
         const timestamp = performance.now();
-        const faceResult = faceLandmarker.detectForVideo(cameraFeed, timestamp);
-        const handResult = handLandmarker.detectForVideo(cameraFeed, timestamp);
-        const face = faceResult.faceLandmarks && faceResult.faceLandmarks[0];
-        const hand = handResult.landmarks && handResult.landmarks[0];
+        if (timestamp - lastFaceDetectTime >= 32) {
+          lastFaceDetectTime = timestamp;
+          const faceResult = faceLandmarker.detectForVideo(cameraFeed, timestamp);
+          lastDetectedFace =
+            faceResult.faceLandmarks && faceResult.faceLandmarks[0]
+              ? faceResult.faceLandmarks[0]
+              : null;
+        }
+        if (timestamp - lastHandDetectTime >= 140) {
+          lastHandDetectTime = timestamp;
+          const handResult = handLandmarker.detectForVideo(cameraFeed, timestamp);
+          lastDetectedHand =
+            handResult.landmarks && handResult.landmarks[0]
+              ? handResult.landmarks[0]
+              : null;
+        }
+        const face = lastDetectedFace;
+        const hand = lastDetectedHand;
         if (!hand) handPinched = false;
         else handPinched = updateHandPinch(hand, handPinched);
 
         if (handPinched && hand && positionGlassesOnHand(hand, timestamp)) {
           glassesLayer.classList.add("has-face");
           setStatus("Gafas siguiendo tu mano · abre la mano para soltarlas");
+          lostFaceFrames = 0;
         } else if (
           face &&
           face[33] &&
@@ -578,17 +722,21 @@
           positionGlasses(face, timestamp)
         ) {
           glassesLayer.classList.add("has-face");
+          lostFaceFrames = 0;
           setStatus(hand
             ? "Haz un pellizco con pulgar e índice para mover las gafas"
             : "Mira al frente y centra tu rostro");
         } else {
-          filteredPose = null;
-          lastPoseTime = null;
-          poseSource = null;
-          glassesLayer.classList.remove("has-face", "use-3d-model");
-          setStatus(hand
-            ? "Haz un pellizco con pulgar e índice para mover las gafas"
-            : "No detectamos un rostro. Mira a la cámara con buena iluminación.");
+          lostFaceFrames += 1;
+          if (lostFaceFrames > 12) {
+            filteredPose = null;
+            lastPoseTime = null;
+            poseSource = null;
+            glassesLayer.classList.remove("has-face", "use-3d-model");
+            setStatus(hand
+              ? "Haz un pellizco con pulgar e índice para mover las gafas"
+              : "No detectamos un rostro. Mira a la cámara con buena iluminación.");
+          }
         }
         window.dispatchEvent(new Event("bv:tryon-frame"));
       } catch (error) {
@@ -631,7 +779,17 @@
     const nose = toViewerPoint(landmarks[1]);
     const mouthA = toViewerPoint(landmarks[13]);
     const mouthB = toViewerPoint(landmarks[14]);
-    if (!eyeA || !eyeB || !nose || !mouthA || !mouthB) return false;
+    const forehead = toViewerPoint(landmarks[10]);
+    const chin = toViewerPoint(landmarks[152]);
+    if (
+      !eyeA ||
+      !eyeB ||
+      !nose ||
+      !mouthA ||
+      !mouthB ||
+      !forehead ||
+      !chin
+    ) return false;
 
     const leftEye = eyeA.x < eyeB.x ? eyeA : eyeB;
     const rightEye = eyeA.x < eyeB.x ? eyeB : eyeA;
@@ -639,24 +797,28 @@
       rightEye.x - leftEye.x,
       rightEye.y - leftEye.y,
     );
-    if (!eyeDistance) return false;
+    if (eyeDistance < 28) return false;
     const eyeCenterX = (leftEye.x + rightEye.x) / 2;
     const eyeCenterY = (leftEye.y + rightEye.y) / 2;
     const mouthCenterY = (mouthA.y + mouthB.y) / 2;
     const eyeToMouth = mouthCenterY - eyeCenterY;
     if (!eyeToMouth) return false;
     const noseOffset = (nose.x - eyeCenterX) / eyeDistance;
-    const noseHeight = (nose.y - eyeCenterY) / eyeToMouth;
+    const eyeToChin = chin.y - eyeCenterY;
+    const noseRelativeY = eyeToChin > 0
+      ? (nose.y - eyeCenterY) / eyeToChin
+      : (nose.y - eyeCenterY) / eyeToMouth;
+    const noseHeight = noseRelativeY;
     const targetPose = {
       x: eyeCenterX,
       y: eyeCenterY,
-      width: eyeDistance * 1.75,
+      width: eyeDistance * 1.92,
       angle: Math.atan2(
         rightEye.y - leftEye.y,
         rightEye.x - leftEye.x,
       ),
-      yaw: clamp(noseOffset * 3.2, -0.75, 0.75),
-      pitch: clamp((noseHeight - 0.53) * 2.8, -0.55, 0.55),
+      yaw: clamp(noseOffset * 3.5, -0.75, 0.75),
+      pitch: clamp((noseHeight - 0.46) * 3.8, -0.62, 0.62),
     };
 
     return applyPose(targetPose, timestamp, "face");
@@ -707,18 +869,47 @@
     if (poseSource !== source) {
       filteredPose = null;
       lastPoseTime = null;
+      poseVelocity = null;
       poseSource = source;
     }
 
     if (!filteredPose) {
       filteredPose = targetPose;
+      poseVelocity = { x: 0, y: 0, width: 0, yaw: 0, pitch: 0 };
     } else {
       const elapsed = Math.max(0, timestamp - lastPoseTime);
-      const amount = 1 - Math.exp(-elapsed / 65);
+      const responseTime = source === "hand" ? 38 : 92;
+      let amount = 1 - Math.exp(-elapsed / responseTime);
+      const positionJump = Math.hypot(
+        targetPose.x - filteredPose.x,
+        targetPose.y - filteredPose.y,
+      );
+      const widthRatio =
+        filteredPose.width > 0
+          ? Math.abs(targetPose.width - filteredPose.width) / filteredPose.width
+          : 1;
+      if (source === "face" && (positionJump > 90 || widthRatio > 0.28)) {
+        amount *= 0.28;
+      }
       const angleDelta = Math.atan2(
         Math.sin(targetPose.angle - filteredPose.angle),
         Math.cos(targetPose.angle - filteredPose.angle),
       );
+      const xDelta = targetPose.x - filteredPose.x;
+      const yDelta = targetPose.y - filteredPose.y;
+      if (source === "face") {
+        if (Math.abs(xDelta) < 0.8) targetPose.x = filteredPose.x;
+        if (Math.abs(yDelta) < 0.8) targetPose.y = filteredPose.y;
+        if (Math.abs(targetPose.yaw - filteredPose.yaw) < 0.025) {
+          targetPose.yaw = filteredPose.yaw;
+        }
+        if (Math.abs(targetPose.pitch - filteredPose.pitch) < 0.025) {
+          targetPose.pitch = filteredPose.pitch;
+        }
+        if (Math.abs(angleDelta) < 0.008) {
+          targetPose.angle = filteredPose.angle;
+        }
+      }
       filteredPose.x += (targetPose.x - filteredPose.x) * amount;
       filteredPose.y += (targetPose.y - filteredPose.y) * amount;
       filteredPose.width += (targetPose.width - filteredPose.width) * amount;
@@ -739,7 +930,7 @@
         : width * 0.4;
     const centerY =
       pose.y -
-      height * 0.12 +
+      height * 0.02 +
       (Number(glassesHeight.value) / 100) * height;
 
     glassesOverlay.style.left = `${pose.x}px`;
@@ -755,17 +946,23 @@
       const modelHeight = width * 0.55;
       const theta = clamp(-pose.yaw * 52, -42, 42);
       const phi = clamp(75 + pose.pitch * 48, 52, 102);
-      tryOnModelViewer.hidden = false;
-      tryOnModelViewer.style.left = `${pose.x}px`;
-      tryOnModelViewer.style.top = `${centerY}px`;
-      tryOnModelViewer.style.width = `${width}px`;
-      tryOnModelViewer.style.height = `${modelHeight}px`;
-      tryOnModelViewer.style.transform =
-        `translate(-50%, -50%) rotate(${pose.angle}rad)`;
-      tryOnModelViewer.setAttribute(
-        "camera-orbit",
-        `${theta.toFixed(1)}deg ${phi.toFixed(1)}deg 60%`,
-      );
+      const renderedByThree = renderThreeGlasses(pose);
+      if (renderedByThree) {
+        tryOnModelViewer.hidden = true;
+      } else {
+        tryOnThreeCanvas.hidden = true;
+        tryOnModelViewer.hidden = false;
+        tryOnModelViewer.style.left = `${pose.x}px`;
+        tryOnModelViewer.style.top = `${centerY}px`;
+        tryOnModelViewer.style.width = `${width}px`;
+        tryOnModelViewer.style.height = `${modelHeight}px`;
+        tryOnModelViewer.style.transform =
+          `translate(-50%, -50%) rotate(${pose.angle}rad)`;
+        tryOnModelViewer.setAttribute(
+          "camera-orbit",
+          `${theta.toFixed(1)}deg ${phi.toFixed(1)}deg 60%`,
+        );
+      }
     }
   }
 
@@ -810,6 +1007,9 @@
     tryOnModelViewer.dataset.loaded = "false";
     tryOnModelViewer.dataset.failed = "false";
     tryOnModelViewer.setAttribute("src", modelUrl);
+    loadThreeGlassesModel(modelUrl).catch((error) => {
+      console.warn("No se pudo cambiar el modelo Three.js:", error);
+    });
   }
 
   function clamp(value, minimum, maximum) {
@@ -844,11 +1044,16 @@
     lastPoseTime = null;
     poseSource = null;
     handPinched = false;
+    poseVelocity = null;
+    lostFaceFrames = 0;
+    lastDetectedFace = null;
+    lastDetectedHand = null;
     templeSide = "front";
     colGallery.classList.remove("try-on-active");
     cameraFeed.classList.remove("active");
     glassesLayer.classList.remove("active", "has-face", "use-3d-model");
     tryOnModelViewer.hidden = true;
+    tryOnThreeCanvas.hidden = true;
     camModeBadge.classList.remove("active");
     setStatus("");
   }
@@ -868,4 +1073,6 @@
     }
     return "No se pudo iniciar el seguimiento facial y de manos. Comprueba tu conexión e inténtalo de nuevo.";
   }
+
+  window.addEventListener("resize", resizeThreeCanvas);
 })();

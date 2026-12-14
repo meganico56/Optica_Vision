@@ -135,6 +135,7 @@ body::after {
   100% { filter: brightness(1.04); }
 }
 body > * { position: relative; z-index: 1; }
+#header { z-index: 1001; }
 
 /* Header blanco que funciona para ambos modos */
 
@@ -156,7 +157,7 @@ body > * { position: relative; z-index: 1; }
 }
 
 /* La galeria */
-.col-gallery { display:flex; flex-direction:column; gap:20px; position:sticky; top:90px; }
+.col-gallery { display:flex; flex-direction:column; gap:20px; position:sticky; top:104px; }
 
 /* Prevenir línea/cursor de texto al hacer clic en imágenes */
 .main-image-shell, .main-img, .thumb, .thumb img, .model-card, .model-card img, .rel-card, .rel-card-img, .rel-card-img img, .camera-feed, .cam-glasses-layer {
@@ -305,8 +306,14 @@ body > * { position: relative; z-index: 1; }
   transform:translate(-50%,-50%); transform-origin:center;
 }
 .cam-glasses-layer .try-on-model-viewer[hidden] { display:none; }
+.cam-glasses-layer .try-on-three-canvas {
+  position:absolute; inset:0; z-index:2; width:100%; height:100%;
+  background:transparent; opacity:0; pointer-events:none;
+}
+.cam-glasses-layer .try-on-three-canvas[hidden] { display:none; }
 .cam-glasses-layer.use-3d-model img { opacity:0; }
 .cam-glasses-layer.use-3d-model .try-on-model-viewer { opacity:1; }
+.cam-glasses-layer.use-3d-model .try-on-three-canvas { opacity:1; }
 .cam-glasses-layer.active.has-face { opacity:0.92; }
 .cam-glasses-layer.active.has-face.glasses-hidden { opacity:0; }
 
@@ -651,6 +658,10 @@ body > * { position: relative; z-index: 1; }
   position:absolute; max-width:none; background:transparent;
   filter:drop-shadow(0 4px 12px rgba(0,0,0,0.35));
   transform-origin:center; pointer-events:none;
+}
+.zoom-camera-view > .zoom-try-on-three-canvas {
+  position:absolute; inset:0; width:100%; height:100%;
+  background:transparent; pointer-events:none;
 }
 .zoom-camera-view > .zoom-try-on-model-viewer[hidden] { display:none; }
 .zoom-camera-error {

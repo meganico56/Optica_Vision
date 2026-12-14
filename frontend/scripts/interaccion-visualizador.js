@@ -62,6 +62,7 @@ document.addEventListener('DOMContentLoaded', function () {
   const zoomCameraFeed = document.getElementById('zoomCameraFeed');
   const zoomGlassesOverlay = document.getElementById('zoomGlassesOverlay');
   const zoomTryOnModelViewer = document.getElementById('zoomTryOnModelViewer');
+  const zoomTryOnThreeCanvas = document.getElementById('zoomTryOnThreeCanvas');
   const zoomCameraError = document.getElementById('zoomCameraError');
   const zoomScale = document.getElementById('zoomGlassesScale');
   const zoomScaleValue = document.getElementById('zoomGlassesScaleValue');
@@ -75,6 +76,7 @@ document.addEventListener('DOMContentLoaded', function () {
   const glassesOverlay = document.getElementById('glassesOverlayImg');
   const glassesLayer = document.getElementById('camGlassesLayer');
   const tryOnModelViewer = document.getElementById('tryOnModelViewer');
+  const tryOnThreeCanvas = document.getElementById('tryOnThreeCanvas');
   const mainShell = document.getElementById('mainShell');
   const colGallery = document.getElementById('colGallery');
   const cameraFeed = document.getElementById('cameraFeed');
@@ -153,6 +155,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (zoomLiveView) zoomLiveView.hidden = true;
     if (zoomGlassesOverlay) zoomGlassesOverlay.hidden = true;
     if (zoomTryOnModelViewer) zoomTryOnModelViewer.hidden = true;
+    if (zoomTryOnThreeCanvas) zoomTryOnThreeCanvas.hidden = true;
     if (zoomCameraError) zoomCameraError.hidden = true;
     if (zoomImg) zoomImg.hidden = false;
     if (zoomModelViewer) {
@@ -177,15 +180,39 @@ document.addEventListener('DOMContentLoaded', function () {
     const use3dModel = Boolean(
       detected &&
       glassesLayer?.classList.contains('use-3d-model') &&
-      tryOnModelViewer &&
-      zoomTryOnModelViewer &&
-      tryOnModelViewer.getAttribute('src') &&
-      zoomTryOnModelViewer.dataset.failed !== 'true'
+      (
+        (tryOnThreeCanvas && !tryOnThreeCanvas.hidden) ||
+        (
+          tryOnModelViewer &&
+          zoomTryOnModelViewer &&
+          tryOnModelViewer.getAttribute('src') &&
+          zoomTryOnModelViewer.dataset.failed !== 'true'
+        )
+      )
     );
     const glassesHidden = glassesLayer?.classList.contains('glasses-hidden');
+    const threeActive = Boolean(use3dModel && tryOnThreeCanvas && !tryOnThreeCanvas.hidden);
     zoomGlassesOverlay.hidden = !detected || use3dModel || glassesHidden;
     if (zoomTryOnModelViewer) {
-      zoomTryOnModelViewer.hidden = !use3dModel || glassesHidden;
+      zoomTryOnModelViewer.hidden = !use3dModel || threeActive || glassesHidden;
+    }
+    if (zoomTryOnThreeCanvas) {
+      zoomTryOnThreeCanvas.hidden = !threeActive || glassesHidden;
+      if (threeActive && zoomTryOnThreeCanvas.hidden === false) {
+        const rect = zoomCameraView.getBoundingClientRect();
+        const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+        zoomTryOnThreeCanvas.width = Math.max(1, Math.round(rect.width * pixelRatio));
+        zoomTryOnThreeCanvas.height = Math.max(1, Math.round(rect.height * pixelRatio));
+        const context = zoomTryOnThreeCanvas.getContext('2d');
+        context.clearRect(0, 0, zoomTryOnThreeCanvas.width, zoomTryOnThreeCanvas.height);
+        context.drawImage(
+          tryOnThreeCanvas,
+          0,
+          0,
+          zoomTryOnThreeCanvas.width,
+          zoomTryOnThreeCanvas.height
+        );
+      }
     }
     if (!detected) return;
 
@@ -209,7 +236,7 @@ document.addEventListener('DOMContentLoaded', function () {
     zoomGlassesOverlay.style.width = `${(width / sourceWidth) * 100}%`;
     zoomGlassesOverlay.style.transform = glassesOverlay.style.transform;
 
-    if (use3dModel && tryOnModelViewer && zoomTryOnModelViewer) {
+    if (use3dModel && !threeActive && tryOnModelViewer && zoomTryOnModelViewer) {
       const source = tryOnModelViewer.getAttribute('src');
       if (zoomTryOnModelViewer.getAttribute('src') !== source) {
         zoomTryOnModelViewer.dataset.failed = 'false';
