@@ -95,11 +95,13 @@
   let lostFaceFrames = 0;
   let lastDetectedFace = null;
   let lastDetectedHand = null;
+  let lastFaceMatrix = null;
   let poseVelocity = null;
   let threeRuntime = null;
   let threeModelGroup = null;
   let threeNormalizedScale = 1;
   let threeLoadedUrl = "";
+  let stableGlassesWidth = null;
 
   function setStatus(message) {
     if (tryOnStatus.textContent === message && tryOnStatus.hidden === !message) return;
@@ -314,6 +316,8 @@
       lostFaceFrames = 0;
       lastDetectedFace = null;
       lastDetectedHand = null;
+      lastFaceMatrix = null;
+      stableGlassesWidth = null;
       poseVelocity = null;
       lastFaceDetectTime = -Infinity;
       lastHandDetectTime = -Infinity;
@@ -471,16 +475,17 @@
     const renderer = new THREE.WebGLRenderer({
       canvas: tryOnThreeCanvas,
       alpha: true,
-      antialias: true,
-      preserveDrawingBuffer: true,
+      antialias: false,
+      preserveDrawingBuffer: false,
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setClearColor(0x000000, 0);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
 
     const scene = new THREE.Scene();
     const camera = new THREE.OrthographicCamera(0, 1, 1, 0, -100, 100);
     scene.add(new THREE.HemisphereLight(0xffffff, 0x3b3428, 2.2));
+    scene.add(new THREE.AmbientLight(0xffffff, 1.8));
     const keyLight = new THREE.DirectionalLight(0xffffff, 2.4);
     keyLight.position.set(0, 120, 180);
     scene.add(keyLight);
@@ -530,6 +535,42 @@
     }
 
     threeModelGroup = gltf.scene;
+    threeModelGroup.traverse((object) => {
+      if (!object.isMesh) return;
+      const materials = Array.isArray(object.material)
+        ? object.material
+        : [object.material];
+      materials.forEach((material) => {
+        if (!material) return;
+        material.side = runtime.THREE.DoubleSide;
+        material.depthWrite = true;
+        const objectName = String(object.name || "").toLowerCase();
+        const materialName = String(material.name || "").toLowerCase();
+        if (
+          /lens|lente|cristal|glass|transparent|visor|clear/.test(
+            `${objectName} ${materialName}`,
+          ) ||
+          material.transmission > 0 ||
+          material.alphaMode === "BLEND"
+        ) {
+          material.transparent = true;
+          material.opacity = Math.min(
+            material.opacity && material.opacity < 1
+              ? material.opacity
+              : 0.18,
+            0.18,
+          );
+          material.depthWrite = false;
+        }
+        if ("roughness" in material) material.roughness = Math.min(0.65, material.roughness);
+        if ("metalness" in material) material.metalness = Math.min(0.35, material.metalness);
+        if ("emissive" in material) {
+          material.emissive = new runtime.THREE.Color(0x181818);
+          material.emissiveIntensity = 0.12;
+        }
+        material.needsUpdate = true;
+      });
+    });
     runtime.scene.add(threeModelGroup);
     const box = new runtime.THREE.Box3().setFromObject(threeModelGroup);
     const size = box.getSize(new runtime.THREE.Vector3());
@@ -552,16 +593,23 @@
         ? width * (glassesOverlay.naturalHeight / glassesOverlay.naturalWidth)
         : width * 0.4;
     const centerY =
-      pose.y -
-      height * 0.02 +
+      pose.y +
+      height * 0.08 +
       (Number(glassesHeight.value) / 100) * height;
 
     threeModelGroup.scale.setScalar(threeNormalizedScale * width);
-    threeModelGroup.position.set(pose.x, centerY, 0);
+    threeModelGroup.position.set(
+      pose.x,
+      mainShell.clientHeight - centerY,
+      0,
+    );
+    const isSideModel =
+      threeLoadedUrl === leftFacingModelUrl ||
+      threeLoadedUrl === rightFacingModelUrl;
     threeModelGroup.rotation.set(
-      clamp(pose.pitch * 0.75, -0.5, 0.5),
-      clamp(pose.yaw * 1.15, -0.85, 0.85),
-      -pose.angle,
+      isSideModel ? 0 : clamp(pose.pitch * 0.75, -0.5, 0.5),
+      isSideModel ? 0 : clamp(pose.yaw * 0.72, -0.55, 0.55),
+      isSideModel ? 0 : clamp(pose.angle * 0.55, -0.12, 0.12),
     );
     threeRuntime.renderer.render(threeRuntime.scene, threeRuntime.camera);
     tryOnThreeCanvas.hidden = false;
@@ -690,15 +738,19 @@
       lastVideoTime = cameraFeed.currentTime;
       try {
         const timestamp = performance.now();
-        if (timestamp - lastFaceDetectTime >= 32) {
+        if (timestamp - lastFaceDetectTime >= 40) {
           lastFaceDetectTime = timestamp;
           const faceResult = faceLandmarker.detectForVideo(cameraFeed, timestamp);
           lastDetectedFace =
             faceResult.faceLandmarks && faceResult.faceLandmarks[0]
               ? faceResult.faceLandmarks[0]
               : null;
+          const matrices =
+            faceResult.facialTransformationMatrixes ||
+            [];
+          lastFaceMatrix = matrices[0]?.data || null;
         }
-        if (timestamp - lastHandDetectTime >= 140) {
+        if (timestamp - lastHandDetectTime >= 300) {
           lastHandDetectTime = timestamp;
           const handResult = handLandmarker.detectForVideo(cameraFeed, timestamp);
           lastDetectedHand =
@@ -732,6 +784,8 @@
             filteredPose = null;
             lastPoseTime = null;
             poseSource = null;
+            poseVelocity = null;
+            lastFaceMatrix = null;
             glassesLayer.classList.remove("has-face", "use-3d-model");
             setStatus(hand
               ? "Haz un pellizco con pulgar e índice para mover las gafas"
@@ -774,30 +828,50 @@
   }
 
   function positionGlasses(landmarks, timestamp) {
-    const eyeA = toViewerPoint(landmarks[33]);
-    const eyeB = toViewerPoint(landmarks[263]);
+    const eyeLeftOuter = toViewerPoint(landmarks[33]);
+    const eyeLeftInner = toViewerPoint(landmarks[133]);
+    const eyeRightOuter = toViewerPoint(landmarks[263]);
+    const eyeRightInner = toViewerPoint(landmarks[362]);
     const nose = toViewerPoint(landmarks[1]);
     const mouthA = toViewerPoint(landmarks[13]);
     const mouthB = toViewerPoint(landmarks[14]);
     const forehead = toViewerPoint(landmarks[10]);
     const chin = toViewerPoint(landmarks[152]);
+    const faceLeft = toViewerPoint(landmarks[234]);
+    const faceRight = toViewerPoint(landmarks[454]);
     if (
-      !eyeA ||
-      !eyeB ||
+      !eyeLeftOuter ||
+      !eyeLeftInner ||
+      !eyeRightOuter ||
+      !eyeRightInner ||
       !nose ||
       !mouthA ||
       !mouthB ||
       !forehead ||
-      !chin
+      !chin ||
+      !faceLeft ||
+      !faceRight
     ) return false;
 
-    const leftEye = eyeA.x < eyeB.x ? eyeA : eyeB;
-    const rightEye = eyeA.x < eyeB.x ? eyeB : eyeA;
+    const leftEye = {
+      x: (eyeLeftOuter.x + eyeLeftInner.x) * 0.5,
+      y: (eyeLeftOuter.y + eyeLeftInner.y) * 0.5,
+    };
+    const rightEye = {
+      x: (eyeRightOuter.x + eyeRightInner.x) * 0.5,
+      y: (eyeRightOuter.y + eyeRightInner.y) * 0.5,
+    };
     const eyeDistance = Math.hypot(
       rightEye.x - leftEye.x,
       rightEye.y - leftEye.y,
     );
     if (eyeDistance < 28) return false;
+    if (eyeDistance > mainShell.clientWidth * 0.72) return false;
+    if (
+      !Number.isFinite(faceLeft.x) ||
+      !Number.isFinite(faceRight.x) ||
+      !Number.isFinite(nose.x)
+    ) return false;
     const eyeCenterX = (leftEye.x + rightEye.x) / 2;
     const eyeCenterY = (leftEye.y + rightEye.y) / 2;
     const mouthCenterY = (mouthA.y + mouthB.y) / 2;
@@ -809,16 +883,58 @@
       ? (nose.y - eyeCenterY) / eyeToChin
       : (nose.y - eyeCenterY) / eyeToMouth;
     const noseHeight = noseRelativeY;
+    const measuredRoll = Math.atan2(
+      rightEye.y - leftEye.y,
+      rightEye.x - leftEye.x,
+    );
+    const faceWidth = Math.abs(faceRight.x - faceLeft.x);
+    const measuredWidth = clamp(
+      Math.max(eyeDistance * 1.92, faceWidth * 1.08),
+      eyeDistance * 1.65,
+      eyeDistance * 2.25,
+    );
+    if (stableGlassesWidth === null) {
+      stableGlassesWidth = measuredWidth;
+    } else {
+      const maximumAllowed = stableGlassesWidth * 1.12;
+      const minimumAllowed = stableGlassesWidth * 0.82;
+      if (measuredWidth > maximumAllowed) {
+        stableGlassesWidth += (measuredWidth - stableGlassesWidth) * 0.12;
+      } else if (measuredWidth < minimumAllowed) {
+        stableGlassesWidth += (measuredWidth - stableGlassesWidth) * 0.04;
+      } else {
+        stableGlassesWidth += (measuredWidth - stableGlassesWidth) * 0.3;
+      }
+    }
+    let matrixYaw = null;
+    let matrixPitch = null;
+    if (lastFaceMatrix && lastFaceMatrix.length >= 16) {
+      const m = lastFaceMatrix;
+      const r00 = m[0];
+      const r02 = m[8];
+      const r10 = m[1];
+      const r11 = m[5];
+      const r12 = m[9];
+      if ([r00, r02, r10, r11, r12].every(Number.isFinite)) {
+        matrixYaw = Math.atan2(r02, r00);
+        matrixPitch = Math.atan2(-r12, r11);
+      }
+    }
+    const landmarkYaw = noseOffset * 3.5;
+    const yaw = landmarkYaw;
     const targetPose = {
-      x: eyeCenterX,
+      x: eyeCenterX * 0.55 + nose.x * 0.45,
       y: eyeCenterY,
-      width: eyeDistance * 1.92,
-      angle: Math.atan2(
-        rightEye.y - leftEye.y,
-        rightEye.x - leftEye.x,
+      width: stableGlassesWidth,
+      angle: clamp(measuredRoll, -0.28, 0.28),
+      yaw: clamp(yaw, -0.75, 0.75),
+      pitch: clamp(
+        matrixPitch === null
+          ? (noseHeight - 0.46) * 3.8
+          : matrixPitch,
+        -0.62,
+        0.62,
       ),
-      yaw: clamp(noseOffset * 3.5, -0.75, 0.75),
-      pitch: clamp((noseHeight - 0.46) * 3.8, -0.62, 0.62),
     };
 
     return applyPose(targetPose, timestamp, "face");
@@ -878,7 +994,7 @@
       poseVelocity = { x: 0, y: 0, width: 0, yaw: 0, pitch: 0 };
     } else {
       const elapsed = Math.max(0, timestamp - lastPoseTime);
-      const responseTime = source === "hand" ? 38 : 92;
+      const responseTime = source === "hand" ? 38 : 150;
       let amount = 1 - Math.exp(-elapsed / responseTime);
       const positionJump = Math.hypot(
         targetPose.x - filteredPose.x,
@@ -888,8 +1004,8 @@
         filteredPose.width > 0
           ? Math.abs(targetPose.width - filteredPose.width) / filteredPose.width
           : 1;
-      if (source === "face" && (positionJump > 90 || widthRatio > 0.28)) {
-        amount *= 0.28;
+      if (source === "face" && (positionJump > 60 || widthRatio > 0.18)) {
+        amount *= 0.18;
       }
       const angleDelta = Math.atan2(
         Math.sin(targetPose.angle - filteredPose.angle),
@@ -898,15 +1014,15 @@
       const xDelta = targetPose.x - filteredPose.x;
       const yDelta = targetPose.y - filteredPose.y;
       if (source === "face") {
-        if (Math.abs(xDelta) < 0.8) targetPose.x = filteredPose.x;
-        if (Math.abs(yDelta) < 0.8) targetPose.y = filteredPose.y;
-        if (Math.abs(targetPose.yaw - filteredPose.yaw) < 0.025) {
+        if (Math.abs(xDelta) < 1.8) targetPose.x = filteredPose.x;
+        if (Math.abs(yDelta) < 1.8) targetPose.y = filteredPose.y;
+        if (Math.abs(targetPose.yaw - filteredPose.yaw) < 0.055) {
           targetPose.yaw = filteredPose.yaw;
         }
-        if (Math.abs(targetPose.pitch - filteredPose.pitch) < 0.025) {
+        if (Math.abs(targetPose.pitch - filteredPose.pitch) < 0.055) {
           targetPose.pitch = filteredPose.pitch;
         }
-        if (Math.abs(angleDelta) < 0.008) {
+        if (Math.abs(angleDelta) < 0.015) {
           targetPose.angle = filteredPose.angle;
         }
       }
@@ -929,8 +1045,8 @@
         ? width * (glassesOverlay.naturalHeight / glassesOverlay.naturalWidth)
         : width * 0.4;
     const centerY =
-      pose.y -
-      height * 0.02 +
+      pose.y +
+      height * 0.08 +
       (Number(glassesHeight.value) / 100) * height;
 
     glassesOverlay.style.left = `${pose.x}px`;
@@ -967,6 +1083,18 @@
   }
 
   function updateTempleVisibility(yaw) {
+    if (threeRuntime && threeLoadedUrl) {
+      if (templeSide !== "front") {
+        templeSide = "front";
+      }
+      const frontalUrl = frontFacingModelUrl || currentModelUrl;
+      if (frontalUrl && threeLoadedUrl !== frontalUrl) {
+        loadThreeGlassesModel(frontalUrl).catch((error) => {
+          console.warn("No se pudo mantener el modelo frontal Three.js:", error);
+        });
+      }
+      return;
+    }
     if (leftFacingModelUrl && rightFacingModelUrl) {
       const yawMagnitude = Math.abs(yaw);
       let nextSide = templeSide;
@@ -1045,6 +1173,7 @@
     poseSource = null;
     handPinched = false;
     poseVelocity = null;
+    stableGlassesWidth = null;
     lostFaceFrames = 0;
     lastDetectedFace = null;
     lastDetectedHand = null;
