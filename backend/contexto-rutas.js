@@ -17,7 +17,7 @@ const DIRECTORIO_MODELOS_3D = path.join(
   __dirname,
   "..",
   "frontend",
-  "modelos_gafas",
+  "Modelos_3D",
 );
 const MAX_MODELO_3D_BYTES = 10 * 1024 * 1024;
 const IMAGEN_PRODUCTO_PREDETERMINADA = "gafas-modelo1.png";

@@ -86,7 +86,7 @@
                         productModelViewer.alt = producto.nombre || 'Modelo 3D del producto';
                         productModelViewer.setAttribute(
                             'src',
-                            '../modelos_gafas/' + encodeURIComponent(producto.modelo_3d)
+                            '../Modelos_3D/' + encodeURIComponent(producto.modelo_3d)
                         );
                         productModelViewer.addEventListener('load', () => {
                             productModelViewer.dataset.loaded = 'true';

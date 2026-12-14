@@ -560,17 +560,6 @@ body {
 }
 .menu-toggle:hover { color: var(--admin-gold); }
 
-.sidebar-close {
-  display: none;
-  background: transparent;
-  border: none;
-  color: var(--admin-text-muted);
-  font-size: 1.1rem;
-  cursor: pointer;
-  transition: color 0.3s ease;
-}
-.sidebar-close:hover { color: var(--admin-gold); }
-
 /* botones primarios y fantasmas */
 .btn-primary {
   background: linear-gradient(135deg, var(--admin-gold) 0%, var(--admin-gold-hover) 100%);
@@ -938,7 +927,6 @@ body {
     transition: transform 0.3s ease;
   }
   .sidebar.open { transform: translateX(0); }
-  .sidebar-close { display: block; }
   .main-content { margin-left: 0; min-width: 0; }
   .menu-toggle { display: block; }
   .top-bar { padding: 0 20px; }

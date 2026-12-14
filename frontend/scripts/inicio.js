@@ -4,17 +4,26 @@
 document.addEventListener("DOMContentLoaded", () => {
     const movimientoReducido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const modeloPodio = document.querySelector(".glasses-model");
-    const manoModelo = document.getElementById("guiaModelo");
+    const cursorModelo = document.getElementById("cursorModelo3d");
     if (movimientoReducido && modeloPodio) modeloPodio.removeAttribute("auto-rotate");
 
-    if (modeloPodio && manoModelo && !movimientoReducido) {
+    if (modeloPodio && cursorModelo && !movimientoReducido) {
         const contenedorModelo = modeloPodio.closest(".viewer-container");
         let temporizadorGuia = null;
         let temporizadorMovimiento = null;
         let temporizadorSoltar = null;
         let punteroActivo = false;
         let tecladoActivo = false;
-        let posicionMano = { x: 0.5, y: 0.5 };
+        let posicionCursor = { x: 0.5, y: 0.5 };
+        let indiceRutaCursor = 0;
+        const puntoContactoCursor = { x: 0.93, y: 0.4 };
+        const rutaCursor = [
+            { x: 0.26, y: 0.3 },
+            { x: 0.72, y: 0.32 },
+            { x: 0.7, y: 0.68 },
+            { x: 0.3, y: 0.68 },
+            { x: 0.5, y: 0.48 },
+        ];
 
         function ocultarGuia() {
             clearTimeout(temporizadorGuia);
@@ -23,62 +32,77 @@ document.addEventListener("DOMContentLoaded", () => {
             temporizadorGuia = null;
             temporizadorMovimiento = null;
             temporizadorSoltar = null;
-            manoModelo.classList.remove("is-visible", "is-presionado");
+            cursorModelo.classList.remove(
+                "is-visible",
+                "is-presionado",
+                "is-desplazando",
+            );
         }
 
         function moverModeloConGuia() {
-            if (!modeloPodio.loaded) return;
+            if (!modeloPodio.loaded) {
+                modeloPodio.addEventListener("load", programarGuia, { once: true });
+                return;
+            }
 
             const modeloRect = modeloPodio.getBoundingClientRect();
             const contenedorRect = contenedorModelo.getBoundingClientRect();
-            const destino = {
-                x: 0.2 + Math.random() * 0.6,
-                y: 0.2 + Math.random() * 0.6,
-            };
-            const deltaX = (destino.x - posicionMano.x) * modeloRect.width;
-            const deltaY = (destino.y - posicionMano.y) * modeloRect.height;
+            const destino = rutaCursor[indiceRutaCursor];
+            indiceRutaCursor = (indiceRutaCursor + 1) % rutaCursor.length;
+            const deltaX = (destino.x - posicionCursor.x) * modeloRect.width;
+            const deltaY = (destino.y - posicionCursor.y) * modeloRect.height;
             const distancia = Math.hypot(deltaX, deltaY);
             const duracion = Math.min(
-                1250,
-                Math.max(450, distancia * (3 + Math.random() * 1.5)),
+                1400,
+                Math.max(900, distancia * (3 + Math.random() * 1.5)),
             );
             const orbita = modeloPodio.getCameraOrbit();
-            const theta = orbita.theta - (deltaX / modeloRect.width) * Math.PI * 2;
+            const theta = orbita.theta - (deltaX / modeloRect.width) * Math.PI;
             const phi = Math.min(
                 2,
                 Math.max(
                     0.75,
-                    orbita.phi - (deltaY / modeloRect.height) * Math.PI * 0.65,
+                    orbita.phi - (deltaY / modeloRect.height) * Math.PI * 0.3,
                 ),
             );
-            const manoX =
+            const inicioCursorX =
                 modeloRect.left -
                 contenedorRect.left +
-                modeloRect.width * posicionMano.x;
-            const manoY =
+                modeloRect.width * posicionCursor.x;
+            const inicioCursorY =
                 modeloRect.top -
                 contenedorRect.top +
-                modeloRect.height * posicionMano.y;
-            const destinoX =
+                modeloRect.height * posicionCursor.y;
+            const destinoCursorX =
                 modeloRect.left - contenedorRect.left + modeloRect.width * destino.x;
-            const destinoY =
+            const destinoCursorY =
                 modeloRect.top - contenedorRect.top + modeloRect.height * destino.y;
+            const desplazamientoContactoX =
+                cursorModelo.offsetWidth * puntoContactoCursor.x;
+            const desplazamientoContactoY =
+                cursorModelo.offsetHeight * puntoContactoCursor.y;
 
-            manoModelo.style.setProperty("--duracion-arrastre", duracion + "ms");
-            manoModelo.style.left = manoX + "px";
-            manoModelo.style.top = manoY + "px";
-            manoModelo.classList.add("is-visible", "is-presionado");
+            cursorModelo.style.setProperty("--duracion-arrastre", duracion + "ms");
+            cursorModelo.style.left = inicioCursorX - desplazamientoContactoX + "px";
+            cursorModelo.style.top = inicioCursorY - desplazamientoContactoY + "px";
+            cursorModelo.classList.add("is-visible", "is-presionado");
 
             temporizadorSoltar = setTimeout(() => {
-                manoModelo.style.left = destinoX + "px";
-                manoModelo.style.top = destinoY + "px";
+                cursorModelo.classList.add("is-desplazando");
+                cursorModelo.style.left =
+                    destinoCursorX - desplazamientoContactoX + "px";
+                cursorModelo.style.top =
+                    destinoCursorY - desplazamientoContactoY + "px";
                 modeloPodio.setAttribute(
                     "camera-orbit",
                     theta + "rad " + phi + "rad " + orbita.radius + "m",
                 );
                 temporizadorSoltar = setTimeout(() => {
-                    manoModelo.classList.remove("is-presionado");
-                    posicionMano = destino;
+                    cursorModelo.classList.remove(
+                        "is-presionado",
+                        "is-desplazando",
+                    );
+                    posicionCursor = destino;
                     temporizadorMovimiento = setTimeout(
                         moverModeloConGuia,
                         350 + Math.random() * 800,
@@ -92,7 +116,7 @@ document.addEventListener("DOMContentLoaded", () => {
             if (punteroActivo || tecladoActivo) return;
             temporizadorGuia = setTimeout(() => {
                 if (!modeloPodio.loaded) return;
-                posicionMano = { x: 0.5, y: 0.5 };
+                posicionCursor = { x: 0.5, y: 0.5 };
                 moverModeloConGuia();
             }, 4500);
         }
@@ -121,6 +145,172 @@ document.addEventListener("DOMContentLoaded", () => {
 
         if (modeloPodio.loaded) programarGuia();
         else modeloPodio.addEventListener("load", programarGuia, { once: true });
+    }
+
+    const visorModelos3d = document.getElementById("modelo3dInicio");
+    const estadoModelo3d = document.getElementById("estadoModelo3d");
+    const indicadoresModelos3d = document.getElementById("indicadoresModelos3d");
+    const botonModeloAnterior = document.getElementById("modelo3dAnterior");
+    const botonModeloSiguiente = document.getElementById("modelo3dSiguiente");
+    const modelos3dInicio = [
+        {
+            archivo: "modelo_claude.glb",
+            nombre: "Gafas de exhibición",
+        },
+        {
+            archivo: "gafas.glb",
+            nombre: "Gafas modelo principal",
+        },
+    ];
+
+    if (
+        visorModelos3d &&
+        estadoModelo3d &&
+        indicadoresModelos3d &&
+        botonModeloAnterior &&
+        botonModeloSiguiente
+    ) {
+        let indiceModeloActual = 0;
+        let temporizadorModelos3d = null;
+        let modeloCargado = visorModelos3d.loaded;
+        let punteroPresionadoEnModelo = false;
+        let alCargarModelo = null;
+        let alFallarModelo = null;
+        const INTERVALO_MODELOS_3D = 4000;
+
+        function detenerRotacionModelos3d() {
+            clearTimeout(temporizadorModelos3d);
+            temporizadorModelos3d = null;
+        }
+
+        function programarRotacionModelos3d() {
+            detenerRotacionModelos3d();
+            if (
+                movimientoReducido ||
+                document.hidden ||
+                !modeloCargado ||
+                punteroPresionadoEnModelo
+            ) {
+                return;
+            }
+            temporizadorModelos3d = setTimeout(() => {
+                mostrarModelo(indiceModeloActual + 1);
+            }, INTERVALO_MODELOS_3D);
+        }
+
+        visorModelos3d.addEventListener("pointerdown", () => {
+            punteroPresionadoEnModelo = true;
+            detenerRotacionModelos3d();
+        });
+        window.addEventListener("pointerup", () => {
+            if (!punteroPresionadoEnModelo) return;
+            punteroPresionadoEnModelo = false;
+            programarRotacionModelos3d();
+        });
+        window.addEventListener("pointercancel", () => {
+            if (!punteroPresionadoEnModelo) return;
+            punteroPresionadoEnModelo = false;
+            programarRotacionModelos3d();
+        });
+
+        function actualizarIndicadores() {
+            indicadoresModelos3d.replaceChildren(
+                ...modelos3dInicio.map((modelo, indice) => {
+                    const indicador = document.createElement("button");
+                    indicador.type = "button";
+                    indicador.className = "modelo-3d-indicador";
+                    indicador.setAttribute(
+                        "aria-label",
+                        `Mostrar ${modelo.nombre}`,
+                    );
+                    indicador.setAttribute(
+                        "aria-current",
+                        String(indice === indiceModeloActual),
+                    );
+                    indicador.addEventListener("click", () => mostrarModelo(indice));
+                    return indicador;
+                }),
+            );
+        }
+
+        function mostrarModelo(indiceSolicitado) {
+            detenerRotacionModelos3d();
+            indiceModeloActual =
+                (indiceSolicitado + modelos3dInicio.length) % modelos3dInicio.length;
+            const indiceSeleccionado = indiceModeloActual;
+            const modelo = modelos3dInicio[indiceModeloActual];
+            const rutaModelo = `../Modelos_3D/${modelo.archivo}`;
+            const etiqueta = `${modelo.nombre} (${indiceModeloActual + 1} de ${modelos3dInicio.length})`;
+
+            actualizarIndicadores();
+            visorModelos3d.alt = `Modelo 3D: ${modelo.nombre}`;
+            visorModelos3d.setAttribute("camera-orbit", "0deg 75deg auto");
+
+            if (visorModelos3d.getAttribute("src") === rutaModelo) {
+                estadoModelo3d.textContent = etiqueta;
+                modeloCargado = visorModelos3d.loaded;
+                programarRotacionModelos3d();
+                return;
+            }
+
+            if (alCargarModelo) {
+                visorModelos3d.removeEventListener("load", alCargarModelo);
+            }
+            if (alFallarModelo) {
+                visorModelos3d.removeEventListener("error", alFallarModelo);
+            }
+
+            estadoModelo3d.textContent = `Cargando ${etiqueta}...`;
+            modeloCargado = false;
+            alCargarModelo = () => {
+                visorModelos3d.removeEventListener("error", alFallarModelo);
+                if (indiceModeloActual !== indiceSeleccionado) return;
+                estadoModelo3d.textContent = etiqueta;
+                modeloCargado = true;
+                programarRotacionModelos3d();
+            };
+            alFallarModelo = () => {
+                visorModelos3d.removeEventListener("load", alCargarModelo);
+                if (indiceModeloActual !== indiceSeleccionado) return;
+                estadoModelo3d.textContent = `No se pudo cargar ${modelo.nombre}.`;
+                modeloCargado = true;
+                programarRotacionModelos3d();
+            };
+            visorModelos3d.addEventListener("load", alCargarModelo, { once: true });
+            visorModelos3d.addEventListener("error", alFallarModelo, { once: true });
+            visorModelos3d.setAttribute("src", rutaModelo);
+        }
+
+        botonModeloAnterior.addEventListener("click", () => {
+            mostrarModelo(indiceModeloActual - 1);
+        });
+        botonModeloSiguiente.addEventListener("click", () => {
+            mostrarModelo(indiceModeloActual + 1);
+        });
+        actualizarIndicadores();
+
+        if (modeloCargado) {
+            programarRotacionModelos3d();
+        } else {
+            const rutaInicial = visorModelos3d.getAttribute("src");
+            const iniciarAlCargar = () => {
+                if (
+                    indiceModeloActual !== 0 ||
+                    visorModelos3d.getAttribute("src") !== rutaInicial
+                ) {
+                    return;
+                }
+                modeloCargado = true;
+                programarRotacionModelos3d();
+            };
+            visorModelos3d.addEventListener("load", iniciarAlCargar, { once: true });
+            visorModelos3d.addEventListener("error", iniciarAlCargar, { once: true });
+        }
+
+        document.addEventListener("visibilitychange", () => {
+            if (document.hidden) detenerRotacionModelos3d();
+            else programarRotacionModelos3d();
+        });
     }
 
     // Animación de entrada del hero 

@@ -175,11 +175,14 @@
             return;
         }
 
-        // Cerrar menú móvil
-        if (e.target.closest('#sidebarClose')) {
-            const sidebar = document.getElementById('sidebar');
-            if (sidebar) sidebar.classList.remove('open');
-            return;
+        const sidebar = document.getElementById('sidebar');
+        if (
+            sidebar &&
+            sidebar.classList.contains('open') &&
+            window.matchMedia('(max-width: 768px)').matches &&
+            !sidebar.contains(e.target)
+        ) {
+            sidebar.classList.remove('open');
         }
     });
 

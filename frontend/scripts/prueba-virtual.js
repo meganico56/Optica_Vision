@@ -5,7 +5,7 @@
   const TASKS_URL = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VERSION}`;
   const WASM_URL = `${TASKS_URL}/wasm`;
   const MODEL_URL =
-    "../modelos_gafas/face_landmarker.task";
+    "../Modelos_3D/face_landmarker.task";
   const HAND_MODEL_URL =
     "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
   const RUTA_IMAGENES = "../imagenes/productos/";
@@ -164,19 +164,19 @@
 
     currentImage = imagen || `${RUTA_IMAGENES}gafas-modelo1.png`;
     currentModelUrl = producto.modelo_3d
-      ? "../modelos_gafas/" + encodeURIComponent(producto.modelo_3d)
+      ? "../Modelos_3D/" + encodeURIComponent(producto.modelo_3d)
       : "";
     frontFacingModelUrl =
       producto.modelo_3d === "gafas.glb"
-        ? "../modelos_gafas/gafas-frontal.glb"
+        ? "../Modelos_3D/gafas-frontal.glb"
         : currentModelUrl;
     leftFacingModelUrl =
       producto.modelo_3d === "gafas.glb"
-        ? "../modelos_gafas/gafas-lado-izquierdo.glb"
+        ? "../Modelos_3D/gafas-lado-izquierdo.glb"
         : "";
     rightFacingModelUrl =
       producto.modelo_3d === "gafas.glb"
-        ? "../modelos_gafas/gafas-lado-derecho.glb"
+        ? "../Modelos_3D/gafas-lado-derecho.glb"
         : "";
     templeSide = "front";
     hasCurrentModel = Boolean(

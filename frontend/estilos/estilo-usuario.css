@@ -89,24 +89,6 @@ h1, h2, h3, h4, h5, h6 { color: var(--user-text); }
   height: auto;
 }
 
-.sidebar-close {
-  display: none;
-  background: transparent;
-  border: none;
-  color: var(--user-text-muted);
-  font-size: 1.1rem;
-  cursor: pointer;
-  transition: color 0.3s ease;
-  position: absolute;
-  right: 20px;
-  top: 50%;
-  transform: translateY(-50%);
-}
-
-.sidebar-close:hover {
-  color: var(--user-gold);
-}
-
 .sidebar-nav {
   padding: 20px 0;
   flex: 1;
@@ -1292,11 +1274,6 @@ h1, h2, h3, h4, h5, h6 { color: var(--user-text); }
   .sidebar.open {
     transform: translateX(0);
   }
-  
-  .sidebar-close {
-    display: block;
-  }
-  
   .main-content {
     margin-left: 0;
   }

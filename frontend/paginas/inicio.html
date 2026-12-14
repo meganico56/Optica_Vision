@@ -20,7 +20,7 @@
     />
     <link
       rel="preload"
-      href="../modelos_gafas/modelo_claude.glb"
+      href="../Modelos_3D/modelo_claude.glb"
       as="fetch"
       crossorigin="anonymous"
       fetchpriority="high"
@@ -102,13 +102,13 @@
           <div class="glow"></div>
           <div class="viewer-container">
             <model-viewer
-              src="../modelos_gafas/modelo_claude.glb"
+              id="modelo3dInicio"
+              src="../Modelos_3D/modelo_claude.glb"
               class="glasses-model"
               alt="Modelo 3D de gafas"
               loading="eager"
               camera-controls
-              camera-orbit="0deg 75deg 4m"
-              min-camera-orbit="auto auto 2.5m"
+              camera-orbit="0deg 75deg auto"
               field-of-view="60deg"
               min-field-of-view="60deg"
               max-field-of-view="60deg"
@@ -118,12 +118,53 @@
               disable-zoom
               shadow-intensity="1"
             ></model-viewer>
-            <span id="guiaModelo" class="modelo-mano" aria-hidden="true">
-              <i class="fa-solid fa-hand-pointer"></i>
+            <div class="carrusel-modelos-3d" role="group" aria-label="Carrusel de modelos 3D">
+              <button
+                type="button"
+                id="modelo3dAnterior"
+                class="modelo-3d-flecha anterior"
+                aria-label="Mostrar modelo 3D anterior"
+              >
+                <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
+              </button>
+              <button
+                type="button"
+                id="modelo3dSiguiente"
+                class="modelo-3d-flecha siguiente"
+                aria-label="Mostrar modelo 3D siguiente"
+              >
+                <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+              </button>
+              <div
+                id="estadoModelo3d"
+                class="modelo-3d-estado"
+                aria-live="polite"
+                aria-atomic="true"
+              >
+                Gafas de exhibición (1 de 2)
+              </div>
+              <div
+                id="indicadoresModelos3d"
+                class="modelo-3d-indicadores"
+                role="group"
+                aria-label="Seleccionar un modelo 3D"
+              ></div>
+            </div>
+            <span id="cursorModelo3d" class="cursor-modelo3d" aria-hidden="true">
+              <model-viewer
+                class="cursor-modelo3d-visor"
+                src="../Modelos_3D/modelo_cursor_3D.glb"
+                alt=""
+                loading="eager"
+                camera-orbit="0deg 90deg auto"
+                field-of-view="30deg"
+                interaction-prompt="none"
+                disable-zoom
+                shadow-intensity="0"
+              ></model-viewer>
             </span>
             <div class="podium" aria-hidden="true">
               <div class="podium-sombra"></div>
-              <div class="podium-base"></div>
               <div class="podium-cuerpo"></div>
               <div class="podium-tapa"></div>
             </div>
@@ -522,7 +563,7 @@
 
     <script defer src="../scripts/header.js"></script>
     <script defer src="../scripts/footer.js"></script>
-    <script defer src="../scripts/inicio.js"></script>
+    <script defer src="../scripts/inicio.js?v=carousel-3d-5"></script>
     <script defer src="../scripts/api.js"></script>
 
     <script defer src="../scripts/sesion.js"></script>

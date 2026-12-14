@@ -136,45 +136,190 @@ html { scroll-behavior: smooth; }
     cursor: grabbing;
 }
 
-.modelo-mano {
+.cursor-modelo3d {
     position: absolute;
     z-index: 4;
-    display: grid;
-    place-items: center;
-    width: 76px;
-    height: 76px;
-    color: var(--gold-dark);
-    font-size: 3.25rem;
+    display: block;
+    width: 64px;
+    height: 64px;
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
-    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
-    transform: translate(-50%, -50%) rotate(-24deg);
-    transition: left var(--duracion-arrastre, 0.9s) ease,
-        top var(--duracion-arrastre, 0.9s) ease, opacity 0.25s ease,
-        visibility 0s linear 0.25s;
+    transition:
+        left var(--duracion-arrastre, 0.9s) cubic-bezier(0.22, 1, 0.36, 1),
+        top var(--duracion-arrastre, 0.9s) cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.2s ease,
+        visibility 0s linear 0.2s;
 }
 
-.modelo-mano.is-visible {
+.cursor-modelo3d-visor {
+    display: block;
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(0 4px 5px rgba(35, 29, 15, 0.38));
+    pointer-events: none;
+    transform-origin: center;
+    --poster-color: transparent;
+    transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.cursor-modelo3d::after {
+    position: absolute;
+    top: 40%;
+    left: 93%;
+    width: 18px;
+    height: 18px;
+    border: 2px solid rgba(204, 164, 59, 0.85);
+    border-radius: 50%;
+    content: "";
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-50%, -50%) scale(0.3);
+    z-index: 1;
+}
+
+.cursor-modelo3d.is-visible {
     opacity: 1;
     visibility: visible;
     transition-delay: 0s;
 }
 
-.modelo-mano i {
-    animation: manoGuiaPulsa 0.65s ease-in-out infinite alternate;
+.cursor-modelo3d.is-presionado .cursor-modelo3d-visor {
+    transform: scale(0.88);
 }
 
-.modelo-mano.is-presionado i {
-    animation: none;
-    transform: translate(3px, 3px) scale(0.88);
+.cursor-modelo3d.is-desplazando .cursor-modelo3d-visor {
+    animation: giroCursorDivertido var(--duracion-arrastre, 0.9s)
+        linear both;
+    will-change: transform;
 }
 
-@keyframes manoGuiaPulsa {
-    to { transform: translate(5px, -4px) scale(1.05); }
+.cursor-modelo3d.is-presionado::after {
+    animation: pulsoCursorModelo 0.55s ease-out;
 }
 
-/* PODIO: disco de cristal flotante con canto dorado, haz de luz y anillo de luz en el suelo */
+.carrusel-modelos-3d {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+}
+
+.modelo-3d-flecha {
+    position: absolute;
+    top: 45%;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid rgba(204, 164, 59, 0.45);
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.9);
+    color: var(--gold-dark);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
+    cursor: pointer;
+    pointer-events: auto;
+    transform: translateY(-50%);
+    transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.modelo-3d-flecha:hover {
+    background: var(--gold);
+    color: #ffffff;
+    transform: translateY(-50%) scale(1.06);
+}
+
+.modelo-3d-flecha:focus-visible,
+.modelo-3d-indicador:focus-visible {
+    outline: 3px solid var(--gold);
+    outline-offset: 3px;
+}
+
+.modelo-3d-flecha.anterior {
+    left: 8px;
+}
+
+.modelo-3d-flecha.siguiente {
+    right: 8px;
+}
+
+.modelo-3d-estado {
+    position: absolute;
+    bottom: 8px;
+    left: 50%;
+    max-width: calc(100% - 32px);
+    padding: 0.45rem 0.8rem;
+    border: 1px solid rgba(204, 164, 59, 0.35);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.9);
+    color: var(--text-dark);
+    font-size: 0.82rem;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow: hidden;
+    transform: translateX(-50%);
+}
+
+.modelo-3d-indicadores {
+    position: absolute;
+    bottom: 54px;
+    left: 50%;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    transform: translateX(-50%);
+    pointer-events: auto;
+}
+
+.modelo-3d-indicador {
+    width: 9px;
+    height: 9px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: rgba(120, 100, 55, 0.48);
+    cursor: pointer;
+    transition: width 0.2s ease, background 0.2s ease;
+}
+
+.modelo-3d-indicador[aria-current="true"] {
+    width: 22px;
+    background: var(--gold);
+}
+
+@keyframes pulsoCursorModelo {
+    0% {
+        opacity: 0.85;
+        transform: translate(-50%, -50%) scale(0.3);
+    }
+    100% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(2.5);
+    }
+}
+
+@keyframes giroCursorDivertido {
+    0% {
+        transform: rotate(0deg) scale(0.88);
+    }
+    25% {
+        transform: rotate(90deg) scale(1.08);
+    }
+    50% {
+        transform: rotate(180deg) scale(0.82);
+    }
+    75% {
+        transform: rotate(270deg) scale(1.08);
+    }
+    100% {
+        transform: rotate(360deg) scale(0.88);
+    }
+}
+
+/* PODIO: disco de cristal flotante con canto dorado y haz de luz */
 .podium {
     --pw: 380px;
     position: absolute;
@@ -256,29 +401,6 @@ html { scroll-behavior: smooth; }
     left: 46%;
     width: 8%;
     background: linear-gradient(180deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0) 80%);
-}
-
-/* Anillo de luz en el suelo */
-.podium-base {
-    top: calc(var(--pw) * 0.39);
-    left: -6%;
-    width: 112%;
-    height: calc(var(--pw) * 0.16);
-    border-radius: 50%;
-    border: 2px solid rgba(204, 164, 59, 0.75);
-    background: radial-gradient(ellipse at center, rgba(229, 201, 109, 0.4) 0%, rgba(229, 201, 109, 0.1) 55%, transparent 74%);
-    box-shadow:
-        0 0 26px var(--gold-glow),
-        inset 0 0 18px rgba(255, 255, 255, 0.6);
-    z-index: 0;
-}
-
-.podium-base::before {
-    content: "";
-    position: absolute;
-    inset: 18% 12%;
-    border-radius: 50%;
-    border: 1px dashed rgba(204, 164, 59, 0.45);
 }
 
 /* Sombra en el suelo que respira con la flotación de las gafas */
@@ -1131,10 +1253,27 @@ html { scroll-behavior: smooth; }
         top: -58px;
     }
 
-    .modelo-mano {
+    .cursor-modelo3d {
         width: 56px;
         height: 56px;
-        font-size: 2.5rem;
+    }
+
+    .modelo-3d-flecha {
+        width: 38px;
+        height: 38px;
+    }
+
+    .modelo-3d-flecha.anterior {
+        left: 2px;
+    }
+
+    .modelo-3d-flecha.siguiente {
+        right: 2px;
+    }
+
+    .modelo-3d-estado {
+        max-width: calc(100% - 24px);
+        font-size: 0.74rem;
     }
 
     .podium {
@@ -1235,12 +1374,11 @@ html { scroll-behavior: smooth; }
     background: linear-gradient(180deg, rgba(255, 236, 170, 0.7), rgba(255, 236, 170, 0) 80%);
 }
 
-:root.dark-mode .podium-base {
-    border-color: rgba(229, 201, 109, 0.85);
-    background: radial-gradient(ellipse at center, rgba(229, 201, 109, 0.35) 0%, rgba(229, 201, 109, 0.08) 55%, transparent 74%);
-    box-shadow:
-        0 0 30px var(--gold-glow),
-        inset 0 0 18px rgba(229, 201, 109, 0.25);
+:root.dark-mode .modelo-3d-flecha,
+:root.dark-mode .modelo-3d-estado {
+    border-color: rgba(229, 201, 109, 0.5);
+    background: rgba(25, 25, 25, 0.9);
+    color: var(--text-dark);
 }
 
 :root.dark-mode .podium-sombra {

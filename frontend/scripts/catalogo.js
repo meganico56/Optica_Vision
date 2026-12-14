@@ -84,7 +84,7 @@
         }, { once: true });
         modelo3d.setAttribute(
           "src",
-          "../modelos_gafas/" + encodeURIComponent(p.modelo_3d),
+          "../Modelos_3D/" + encodeURIComponent(p.modelo_3d),
         );
       } else {
         modelo3d.removeAttribute("src");
