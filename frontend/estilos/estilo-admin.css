@@ -1029,6 +1029,164 @@ h1, h2, h3, h4, h5, h6 { color: var(--admin-text); }
   padding: 0;
 }
 
+.modal.modal-estado-venta {
+  width: min(600px, 94vw);
+  padding: 0;
+}
+
+.modal-estado-venta form {
+  display: flex;
+  flex-direction: column;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.estado-venta-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 26px;
+  border-bottom: 1px solid var(--admin-border);
+  background: var(--admin-glass-strong);
+}
+
+.estado-venta-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.estado-venta-brand img {
+  width: 58px;
+  height: 58px;
+  flex: 0 0 58px;
+  padding: 5px;
+  border-radius: 12px;
+  background: #fff;
+  object-fit: contain;
+}
+
+.estado-venta-brand p {
+  margin: 0 0 4px;
+  color: var(--admin-gold);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.estado-venta-brand h2 {
+  margin: 0;
+  color: var(--admin-text);
+  font-family: var(--font-title);
+  font-size: 1.2rem;
+}
+
+.estado-venta-content {
+  display: grid;
+  gap: 18px;
+  padding: 24px 26px;
+}
+
+.estado-venta-content > p {
+  margin: 0;
+  color: var(--admin-text-muted);
+}
+
+.estado-venta-actual {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  padding: 12px 14px;
+  border: 1px solid var(--admin-border);
+  border-radius: 10px;
+  background: var(--admin-card);
+  color: var(--admin-text-muted);
+  font-size: 0.88rem;
+}
+
+.estado-venta-actual strong {
+  color: var(--admin-text);
+}
+
+.estado-venta-opciones {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.estado-venta-opciones legend {
+  margin-bottom: 10px;
+  color: var(--admin-text);
+  font-weight: 700;
+}
+
+.estado-venta-opcion {
+  display: grid;
+  grid-template-columns: 18px 38px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--admin-border);
+  border-radius: 12px;
+  background: var(--admin-card);
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.estado-venta-opcion:hover,
+.estado-venta-opcion:focus-within,
+.estado-venta-opcion:has(input:checked) {
+  border-color: var(--admin-gold);
+  background: rgba(204, 164, 59, 0.08);
+}
+
+.estado-venta-opcion input {
+  margin: 0;
+  accent-color: var(--admin-gold);
+}
+
+.estado-venta-icon {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: 10px;
+  background: rgba(204, 164, 59, 0.12);
+  color: var(--admin-gold);
+}
+
+.estado-venta-icon.pagada {
+  background: rgba(34, 197, 94, 0.12);
+  color: #4ade80;
+}
+
+.estado-venta-icon.anulada {
+  background: rgba(248, 81, 73, 0.12);
+  color: #ff7b72;
+}
+
+.estado-venta-detalle {
+  display: grid;
+  gap: 3px;
+}
+
+.estado-venta-detalle strong {
+  color: var(--admin-text);
+}
+
+.estado-venta-detalle small {
+  color: var(--admin-text-muted);
+}
+
+.modal-estado-venta .mensaje-error {
+  margin-top: 0;
+}
+
 .modal-motivo-suspension form {
   display: flex;
   flex-direction: column;
@@ -1357,6 +1515,10 @@ textarea.input-admin {
 
 @media (max-width: 480px) {
   .kpi-grid[style] { grid-template-columns: 1fr !important; }
+  .estado-venta-header,
+  .estado-venta-content { padding-right: 18px; padding-left: 18px; }
+  .estado-venta-brand img { width: 48px; height: 48px; flex-basis: 48px; }
+  .estado-venta-brand h2 { font-size: 1rem; }
 }
 
 /* === PESTAÑAS DEL APARTADO DE CATÁLOGO E INVENTARIO === */

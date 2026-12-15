@@ -21,7 +21,7 @@
     />
     <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" /></noscript>
     <link rel="stylesheet" href="../estilos/calendario-personalizado.css" />
-    <link rel="stylesheet" href="../estilos/estilo-admin.css?v=reportes-suspension" />
+    <link rel="stylesheet" href="../estilos/estilo-admin.css?v=admin-sale-status-dialog-v1" />
     <title>Panel de gestión | Boutique de la Visión</title>
     <link rel="stylesheet" href="../estilos/accesibilidad.css" />
   </head>
@@ -1103,6 +1103,78 @@
     </dialog>
 
     <dialog
+      id="modalEstadoVenta"
+      class="modal modal-estado-venta"
+      aria-labelledby="tituloModalEstadoVenta"
+      aria-describedby="ayudaModalEstadoVenta"
+    >
+      <form id="formEstadoVenta" novalidate>
+        <div class="estado-venta-header">
+          <div class="estado-venta-brand">
+            <img src="../imagenes/logos/Logo_modo_claro.png" alt="Boutique de la Visión" />
+            <div>
+              <p>Boutique de la Visión</p>
+              <h2 id="tituloModalEstadoVenta">Cambiar estado de venta</h2>
+            </div>
+          </div>
+          <button
+            type="button"
+            class="modal-close-btn"
+            id="cerrarModalEstadoVenta"
+            aria-label="Cerrar ventana"
+          >
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+          </button>
+        </div>
+        <div class="estado-venta-content">
+          <p id="ayudaModalEstadoVenta">
+            Selecciona el nuevo estado para actualizar esta venta.
+          </p>
+          <div class="estado-venta-actual">
+            <span>Venta <strong id="codigoVentaEstadoModal">—</strong></span>
+            <span>Estado actual: <strong id="estadoVentaActualModal">—</strong></span>
+          </div>
+          <fieldset class="estado-venta-opciones">
+            <legend>Nuevo estado</legend>
+            <label class="estado-venta-opcion">
+              <input type="radio" name="nuevoEstado" value="Pendiente" required />
+              <span class="estado-venta-icon pendiente"><i class="fa-regular fa-clock" aria-hidden="true"></i></span>
+              <span class="estado-venta-detalle">
+                <strong>Pendiente</strong>
+                <small>La venta aún no se ha completado.</small>
+              </span>
+            </label>
+            <label class="estado-venta-opcion">
+              <input type="radio" name="nuevoEstado" value="Pagada" required />
+              <span class="estado-venta-icon pagada"><i class="fa-solid fa-circle-check" aria-hidden="true"></i></span>
+              <span class="estado-venta-detalle">
+                <strong>Pagada</strong>
+                <small>El pago de la venta fue recibido.</small>
+              </span>
+            </label>
+            <label class="estado-venta-opcion">
+              <input type="radio" name="nuevoEstado" value="Anulada" required />
+              <span class="estado-venta-icon anulada"><i class="fa-solid fa-ban" aria-hidden="true"></i></span>
+              <span class="estado-venta-detalle">
+                <strong>Anulada</strong>
+                <small>La venta fue cancelada.</small>
+              </span>
+            </label>
+          </fieldset>
+        </div>
+        <p class="mensaje-error" id="errorEstadoVenta" role="alert" hidden></p>
+        <div class="modal-footer-bar">
+          <button type="button" class="btn-secondary" id="cancelarEstadoVenta">
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i> Cancelar
+          </button>
+          <button type="submit" class="btn-primary" id="guardarEstadoVenta">
+            <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Guardar estado
+          </button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog
       id="modalMotivoSuspension"
       class="modal modal-motivo-suspension"
       aria-labelledby="tituloModalSuspension"
@@ -1163,7 +1235,7 @@
     <script src="../scripts/sesion.js"></script>
     <script src="../scripts/panel-navegacion.js?v=theme-sync-1"></script>
     <script src="../scripts/calendario-personalizado.js"></script>
-    <script src="../scripts/panel-admin.js?v=suspension-routing-v5"></script>
+    <script src="../scripts/panel-admin.js?v=admin-sale-status-dialog-v1"></script>
     <script src="../scripts/perfil-panel.js"></script>
     <script src="../scripts/panel-cuenta.js"></script>
     <script src="../scripts/avatar-preview.js"></script>

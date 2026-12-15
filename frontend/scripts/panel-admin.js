@@ -72,6 +72,16 @@
   const iconoConfirmarMotivoSuspension =
     confirmarMotivoSuspension &&
     confirmarMotivoSuspension.querySelector("i");
+  const modalEstadoVenta = document.getElementById("modalEstadoVenta");
+  const formEstadoVenta = document.getElementById("formEstadoVenta");
+  const codigoVentaEstadoModal = document.getElementById(
+    "codigoVentaEstadoModal",
+  );
+  const estadoVentaActualModal = document.getElementById(
+    "estadoVentaActualModal",
+  );
+  const errorEstadoVenta = document.getElementById("errorEstadoVenta");
+  const guardarEstadoVenta = document.getElementById("guardarEstadoVenta");
   let registroPendienteSuspension = null;
 
   let productosMemoria = [];
@@ -95,6 +105,44 @@
   let suspensionesDisponibles = false;
   let suspensionesPromise = null;
   const suspensionWarning = document.getElementById("suspensionWarning");
+
+  function cerrarModalEstadoVenta() {
+    if (!modalEstadoVenta) return;
+    if (typeof modalEstadoVenta.close === "function") {
+      modalEstadoVenta.close();
+    } else {
+      modalEstadoVenta.removeAttribute("open");
+    }
+  }
+
+  function abrirModalEstadoVenta(id, estadoActual) {
+    if (
+      !modalEstadoVenta ||
+      !formEstadoVenta ||
+      !codigoVentaEstadoModal ||
+      !estadoVentaActualModal ||
+      !errorEstadoVenta
+    ) {
+      console.error("No está disponible la ventana para cambiar el estado de la venta.");
+      return;
+    }
+
+    formEstadoVenta.dataset.ventaId = String(id);
+    formEstadoVenta.dataset.estadoActual = String(estadoActual || "");
+    codigoVentaEstadoModal.textContent = "#" + id;
+    estadoVentaActualModal.textContent = estadoActual || "Sin estado";
+    errorEstadoVenta.textContent = "";
+    errorEstadoVenta.hidden = true;
+    formEstadoVenta.querySelectorAll('input[name="nuevoEstado"]').forEach((opcion) => {
+      opcion.checked = opcion.value === estadoActual;
+    });
+
+    if (typeof modalEstadoVenta.showModal === "function") {
+      modalEstadoVenta.showModal();
+    } else {
+      modalEstadoVenta.setAttribute("open", "");
+    }
+  }
 
   function claveSuspension(tipo, id) {
     return `${tipo}:${id}`;
@@ -2262,6 +2310,63 @@
     });
   }
 
+  const cerrarEstadoVenta = document.getElementById("cerrarModalEstadoVenta");
+  const cancelarEstadoVenta = document.getElementById("cancelarEstadoVenta");
+  if (cerrarEstadoVenta) {
+    cerrarEstadoVenta.addEventListener("click", cerrarModalEstadoVenta);
+  }
+  if (cancelarEstadoVenta) {
+    cancelarEstadoVenta.addEventListener("click", cerrarModalEstadoVenta);
+  }
+
+  if (modalEstadoVenta) {
+    modalEstadoVenta.addEventListener("click", (event) => {
+      if (event.target === modalEstadoVenta) cerrarModalEstadoVenta();
+    });
+  }
+
+  if (formEstadoVenta) {
+    formEstadoVenta.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const opcionSeleccionada = formEstadoVenta.querySelector(
+        'input[name="nuevoEstado"]:checked',
+      );
+      if (!opcionSeleccionada) {
+        errorEstadoVenta.textContent = "Selecciona un estado para continuar.";
+        errorEstadoVenta.hidden = false;
+        return;
+      }
+
+      const id = formEstadoVenta.dataset.ventaId;
+      if (!id) {
+        errorEstadoVenta.textContent = "No se encontró la venta que quieres actualizar.";
+        errorEstadoVenta.hidden = false;
+        return;
+      }
+
+      if (opcionSeleccionada.value === formEstadoVenta.dataset.estadoActual) {
+        cerrarModalEstadoVenta();
+        return;
+      }
+
+      errorEstadoVenta.hidden = true;
+      if (guardarEstadoVenta) guardarEstadoVenta.disabled = true;
+      try {
+        await Api.put("/api/ventas/" + encodeURIComponent(id), {
+          estado: opcionSeleccionada.value,
+        });
+        cerrarModalEstadoVenta();
+        await cargarVentas();
+      } catch (error) {
+        errorEstadoVenta.textContent =
+          error.message || "No se pudo actualizar el estado de la venta.";
+        errorEstadoVenta.hidden = false;
+      } finally {
+        if (guardarEstadoVenta) guardarEstadoVenta.disabled = false;
+      }
+    });
+  }
+
   // Función para cambiar de pestaña en el inventario
   function cambiarTabInventario(tab) {
     tabActual = tab;
@@ -2567,20 +2672,10 @@
     const btnCambiarVenta = e.target.closest("[data-cambiar-venta]");
     if (btnCambiarVenta) {
       e.preventDefault();
-      const estados = ["Pendiente", "Pagada", "Anulada"];
-      const nuevoEstado = prompt(
-        "Cambiar estado de la venta a:\n1. Pendiente\n2. Pagada\n3. Anulada\n(escribe el nombre exacto)",
+      abrirModalEstadoVenta(
+        btnCambiarVenta.dataset.cambiarVenta,
+        btnCambiarVenta.dataset.estadoVenta,
       );
-      if (nuevoEstado && estados.includes(nuevoEstado)) {
-        try {
-          await Api.put("/api/ventas/" + btnCambiarVenta.dataset.cambiarVenta, {
-            estado: nuevoEstado,
-          });
-          cargarVentas();
-        } catch (err) {
-          alert("Error: " + err.message);
-        }
-      }
       return;
     }
 
@@ -2656,7 +2751,7 @@
                         <td><span class="badge ${clase}">${BV.escapar(estadoDisplay)}</span> ${insigniaSuspension(suspendido)}</td>
                         <td>
                             <div style="display:flex;gap:6px;">
-                                <button type="button" class="btn-ghost" data-cambiar-venta="${v.codigo_venta}" title="Cambiar estado"><i class="fa-solid fa-pen-to-square"></i></button>
+                                <button type="button" class="btn-ghost" data-cambiar-venta="${v.codigo_venta}" data-estado-venta="${BV.escapar(v.estado)}" title="Cambiar estado"><i class="fa-solid fa-pen-to-square"></i></button>
                                 ${botonSuspension("venta", v.codigo_venta, suspendido)}
                             </div>
                         </td>
@@ -2695,7 +2790,7 @@
                             <td>${v.fecha ? v.fecha.split(" ")[0] : "—"}</td>
                             <td><span class="badge ${clase}">${BV.escapar(estadoDisplay)}</span> ${insigniaSuspension(suspendido)}</td>
                             <td>
-                                <button type="button" class="btn-ghost" data-cambiar-venta="${v.codigo_venta}" title="Cambiar estado"><i class="fa-solid fa-pen-to-square"></i></button>
+                                <button type="button" class="btn-ghost" data-cambiar-venta="${v.codigo_venta}" data-estado-venta="${BV.escapar(v.estado)}" title="Cambiar estado"><i class="fa-solid fa-pen-to-square"></i></button>
                             </td>
                         `;
             tbUltimasVentas.appendChild(tr);
