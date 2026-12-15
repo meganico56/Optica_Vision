@@ -21,6 +21,7 @@
       id: p.id,
       nombre: p.nombre,
       marca: p.marca,
+      descripcion: p.descripcion,
       precio: p.precio,
       imagen: RUTA_IMAGENES + p.imagen,
       stock: p.stock,

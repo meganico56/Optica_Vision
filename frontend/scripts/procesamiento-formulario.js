@@ -159,25 +159,177 @@ document.addEventListener('DOMContentLoaded', function () {
         link.href = urlVolver;
     });
 
-    const total = items.reduce((suma, i) => suma + i.precio * i.cantidad, 0);
     const unico = items.length === 1;
-    const nombresModelo = items.map((i) => i.nombre).join(', ');
 
     function poner(id, texto) {
         const el = document.getElementById(id);
         if (el) el.textContent = texto;
     }
 
-    poner('summaryName', unico ? items[0].nombre : items.length + ' productos');
-    poner('summaryCollection', unico ? items[0].marca : '');
-    poner('summaryWatermark', unico ? items[0].marca : '');
-    poner('summaryDesc', items.map((i) => i.cantidad + ' × ' + i.nombre).join(' · '));
-    poner('summaryPrice', BV.moneda(total) + ' COP');
-
+    const resumenItems = document.getElementById('summaryItems');
+    const resumenName = document.getElementById('summaryName');
+    const resumenDesc = document.getElementById('summaryDesc');
+    const resumenEstado = document.getElementById('summaryProductStatus');
     const imagen = document.getElementById('summaryImage');
-    if (imagen && items[0].imagen) {
-        imagen.src = items[0].imagen;
+    let sincronizacionValida = false;
+    let productoNoDisponible = false;
+    let sincronizandoProductos = false;
+    let enviandoPedido = false;
+
+    function imagenDe(item) {
+        const ruta = String(item.imagen || '').trim();
+        if (!ruta) return '../imagenes/productos/gafas-modelo1.png';
+        return /^(https?:|data:|\/|\.\.\/)/i.test(ruta)
+            ? ruta
+            : '../imagenes/productos/' + ruta;
     }
+
+    function actualizarEstadoBoton() {
+        botonEnviar.disabled = enviandoPedido || !sincronizacionValida || productoNoDisponible;
+    }
+
+    function mostrarEstadoProductos(texto) {
+        if (!resumenEstado) return;
+        resumenEstado.textContent = texto;
+        resumenEstado.hidden = !texto;
+    }
+
+    function pintarResumenProductos() {
+        if (unico) {
+            if (resumenName) resumenName.hidden = false;
+            if (resumenDesc) resumenDesc.hidden = false;
+            if (resumenItems) resumenItems.hidden = true;
+            poner('summaryName', items[0].nombre);
+            poner('summaryDesc', items[0].descripcion || 'Sin descripción disponible.');
+            poner('summaryCollection', items[0].marca);
+            poner('summaryWatermark', items[0].marca);
+        } else {
+            if (resumenName) resumenName.hidden = true;
+            if (resumenDesc) resumenDesc.hidden = true;
+            if (resumenItems) {
+                resumenItems.hidden = false;
+                resumenItems.replaceChildren();
+
+                items.forEach((item) => {
+                    const bloque = document.createElement('div');
+                    bloque.className = 'summary-item';
+
+                    const nombre = document.createElement('h1');
+                    nombre.className = 'summary-name';
+                    nombre.textContent = item.nombre || 'Producto';
+
+                    const descripcion = document.createElement('p');
+                    descripcion.className = 'summary-desc';
+                    descripcion.textContent = item.descripcion || 'Sin descripción disponible.';
+
+                    const detalle = document.createElement('p');
+                    detalle.className = 'summary-item-meta';
+                    detalle.textContent = [
+                        item.marca,
+                        item.cantidad + ' × ' + BV.moneda(item.precio)
+                    ].filter(Boolean).join(' · ');
+
+                    bloque.append(nombre, descripcion, detalle);
+                    resumenItems.appendChild(bloque);
+                });
+            }
+            poner('summaryCollection', '');
+            poner('summaryWatermark', '');
+        }
+
+        const total = items.reduce((suma, item) => suma + item.precio * item.cantidad, 0);
+        poner('summaryPrice', BV.moneda(total) + ' COP');
+        if (imagen) {
+            imagen.src = imagenDe(items[0]);
+            imagen.alt = items[0].nombre || 'Producto del pedido';
+        }
+    }
+
+    pintarResumenProductos();
+
+    async function actualizarProductos() {
+        if (sincronizandoProductos || document.hidden) return;
+        sincronizandoProductos = true;
+        let huboError = false;
+        let noDisponibles = false;
+        let huboCambios = false;
+
+        try {
+            const resultados = await Promise.allSettled(items.map((item) =>
+                Api.get('/api/productos/' + encodeURIComponent(item.id))
+            ));
+
+            resultados.forEach((resultado, indice) => {
+                if (resultado.status === 'rejected') {
+                    if (resultado.reason && resultado.reason.estado === 404) {
+                        noDisponibles = true;
+                    } else {
+                        huboError = true;
+                        console.error(
+                            'No se pudo actualizar el producto del pedido.',
+                            resultado.reason
+                        );
+                    }
+                    return;
+                }
+
+                const producto = resultado.value;
+                const precio = Number(producto.precio);
+                if (!Number.isFinite(precio)) {
+                    huboError = true;
+                    console.error('El servidor devolvió un precio inválido para el producto del pedido.');
+                    return;
+                }
+
+                const item = items[indice];
+                const actualizados = {
+                    nombre: String(producto.nombre || ''),
+                    marca: String(producto.marca || ''),
+                    descripcion: String(producto.descripcion || ''),
+                    precio,
+                    imagen: String(producto.imagen || item.imagen || ''),
+                    stock: producto.stock === undefined || producto.stock === null
+                        ? item.stock
+                        : Number(producto.stock)
+                };
+                Object.keys(actualizados).forEach((campo) => {
+                    if (item[campo] !== actualizados[campo]) {
+                        item[campo] = actualizados[campo];
+                        huboCambios = true;
+                    }
+                });
+            });
+
+            productoNoDisponible = noDisponibles;
+            sincronizacionValida = !huboError && !noDisponibles;
+
+            if (noDisponibles) {
+                mostrarEstadoProductos('Uno o más productos ya no están disponibles. No es posible confirmar este pedido.');
+            } else if (huboError) {
+                mostrarEstadoProductos('No se pudo actualizar la información de los productos. Verifica tu conexión e intenta de nuevo.');
+            } else {
+                mostrarEstadoProductos('');
+            }
+
+            if (huboCambios) {
+                pintarResumenProductos();
+            }
+            actualizarEstadoBoton();
+        } finally {
+            sincronizandoProductos = false;
+        }
+    }
+
+    actualizarEstadoBoton();
+    void actualizarProductos();
+    const intervaloProductos = window.setInterval(actualizarProductos, 5000);
+    window.addEventListener('focus', actualizarProductos);
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) void actualizarProductos();
+    });
+    window.addEventListener('pagehide', () => {
+        window.clearInterval(intervaloProductos);
+    }, { once: true });
 
     // ---------- Datos guardados en el perfil ----------
     const usuarioActual = Sesion.usuario();
@@ -231,6 +383,11 @@ document.addEventListener('DOMContentLoaded', function () {
     form.addEventListener('submit', async function (e) {
         e.preventDefault();
 
+        if (!sincronizacionValida || productoNoDisponible) {
+            actualizarEstadoBoton();
+            return;
+        }
+
         const campoInvalido = form.querySelector(':invalid');
         if (campoInvalido) {
             mostrarErrorFormulario(mensajeValidacion(campoInvalido));
@@ -241,7 +398,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
         const nombre = new FormData(form).get('nombre');
         const textoBoton = botonEnviar.innerHTML;
-        botonEnviar.disabled = true;
+        enviandoPedido = true;
+        actualizarEstadoBoton();
 
         try {
             const usuario = Sesion.usuario();
@@ -278,7 +436,7 @@ document.addEventListener('DOMContentLoaded', function () {
             });
 
             document.getElementById('confirmName').textContent = nombre;
-            document.getElementById('confirmModel').textContent = nombresModelo;
+            document.getElementById('confirmModel').textContent = items.map((item) => item.nombre).join(', ');
             document.getElementById('confirmOrderId').textContent = '#' + respuesta.codigo_venta;
 
             Carrito.quitarVarios(items.map((i) => i.id));
@@ -288,7 +446,8 @@ document.addEventListener('DOMContentLoaded', function () {
             confirmation.hidden = false;
         } catch (error) {
             mostrarErrorFormulario(error.message || 'No se pudo completar el pedido. Intenta de nuevo.');
-            botonEnviar.disabled = false;
+            enviandoPedido = false;
+            actualizarEstadoBoton();
             botonEnviar.innerHTML = textoBoton;
         }
     });

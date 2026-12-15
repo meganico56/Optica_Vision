@@ -46,6 +46,7 @@
             id: String(p.id),
             nombre: String(p.nombre || ''),
             marca: String(p.marca || ''),
+            descripcion: String(p.descripcion || ''),
             precio: Number(p.precio) || 0,
             imagen: String(p.imagen || ''),
             stock: p.stock === undefined || p.stock === null ? undefined : Number(p.stock)
