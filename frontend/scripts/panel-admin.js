@@ -57,6 +57,8 @@
   const tituloModalSuspension = document.getElementById("tituloModalSuspension");
   const textoTituloModalSuspension =
     tituloModalSuspension && tituloModalSuspension.querySelector("span");
+  const iconoTituloModalSuspension =
+    tituloModalSuspension && tituloModalSuspension.querySelector("i");
   const descripcionModalSuspension = document.getElementById(
     "descripcionModalSuspension",
   );
@@ -67,6 +69,9 @@
   const confirmarMotivoSuspension = document.getElementById(
     "confirmarMotivoSuspension",
   );
+  const iconoConfirmarMotivoSuspension =
+    confirmarMotivoSuspension &&
+    confirmarMotivoSuspension.querySelector("i");
   let registroPendienteSuspension = null;
 
   let productosMemoria = [];
@@ -148,9 +153,10 @@
     return suspensionesMemoria.has(claveSuspension(tipo, id));
   }
 
-  function insigniaSuspension(suspendido) {
+  function insigniaSuspension(suspendido, tipo) {
+    const icono = tipo === "producto" ? "fa-ban" : "fa-pause";
     return suspendido
-      ? '<span class="badge suspended"><i class="fa-solid fa-pause"></i> Suspendido</span>'
+      ? `<span class="badge suspended"><i class="fa-solid ${icono}"></i> Suspendido</span>`
       : "";
   }
 
@@ -161,7 +167,14 @@
     disponible = suspensionesDisponibles,
   ) {
     const accion = suspendido ? "Reactivar" : "Suspender";
-    const icono = suspendido ? "fa-play" : "fa-pause";
+    const icono =
+      tipo === "producto"
+        ? suspendido
+          ? "fa-rotate-left"
+          : "fa-ban"
+        : suspendido
+          ? "fa-play"
+          : "fa-pause";
     const estado = disponible ? "" : "disabled";
     const titulo = disponible ? accion : "Suspensiones no disponibles";
     return `<button type="button" class="btn-ghost" data-suspender="${BV.escapar(id)}" data-tipo-suspension="${tipo}" data-suspendido="${suspendido}" title="${titulo}" aria-label="${titulo}" ${estado}><i class="fa-solid ${icono}"></i></button>`;
@@ -232,6 +245,13 @@
       ? registro.nombre
       : `${registro.nombre} ${registro.apellido}`.trim();
     textoTituloModalSuspension.textContent = `Suspender ${esProducto ? "producto" : "usuario"}`;
+    const iconoSuspension = esProducto ? "fa-ban" : "fa-pause";
+    if (iconoTituloModalSuspension) {
+      iconoTituloModalSuspension.className = `fa-solid ${iconoSuspension}`;
+    }
+    if (iconoConfirmarMotivoSuspension) {
+      iconoConfirmarMotivoSuspension.className = `fa-solid ${iconoSuspension}`;
+    }
     descripcionModalSuspension.textContent = esProducto
       ? `El producto "${nombre}" dejará de aparecer en el catálogo y no se podrá comprar.`
       : `El usuario "${nombre}" perderá acceso a su cuenta y deberá comunicarse con el administrador para recuperarlo.`;
@@ -383,7 +403,7 @@
                         <td><strong>${BV.moneda(p.precio)}</strong></td>
                         <td><span class="badge ${esBajoMin ? "orange" : "green"}">${p.stock || p.existencia_actual || 0}</span></td>
                         <td>${p.existencia_minima || 5}</td>
-                        <td><span class="badge ${p.estado === "Activo" ? "green" : "red"}">${p.estado || "Activo"}</span> ${insigniaSuspension(suspendido)}</td>
+                        <td><span class="badge ${p.estado === "Activo" ? "green" : "red"}">${p.estado || "Activo"}</span> ${insigniaSuspension(suspendido, "producto")}</td>
                         <td>
                             <div style="display:flex;gap:6px;">
                                 <button type="button" class="btn-ghost" data-editar-prod="${p.id}" title="Editar"><i class="fa-solid fa-pen-to-square"></i></button>
@@ -3642,9 +3662,10 @@
           : `Correo: ${registro.correo || "—"}`;
       const motivo =
         registro.motivo || "El motivo no está guardado en este navegador.";
+      const iconoSuspension = tipo === "producto" ? "fa-ban" : "fa-pause";
       card.innerHTML = `
         <div class="reporte-header">
-          <span class="badge orange"><i class="fa-solid fa-pause"></i> Suspendido</span>
+          <span class="badge orange"><i class="fa-solid ${iconoSuspension}"></i> Suspendido</span>
           <span class="suspension-report-date"><i class="fa-regular fa-clock"></i> Suspendido: ${BV.escapar(registro.fecha_suspension || "—")}</span>
         </div>
         <h3 class="reporte-titulo">${BV.escapar(nombre || "Registro")}</h3>
