@@ -28,6 +28,25 @@ document.addEventListener('DOMContentLoaded', function () {
     const ciudadOtraField = document.getElementById('ciudadOtraField');
     const ciudadOtraInput = document.getElementById('ciudadOtra');
     const localidades = window.LocalidadesColombia;
+    const purchaseError = document.getElementById('purchaseError');
+
+    function mostrarErrorFormulario(texto) {
+        purchaseError.textContent = texto;
+        purchaseError.hidden = false;
+        purchaseError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function ocultarErrorFormulario() {
+        purchaseError.textContent = '';
+        purchaseError.hidden = true;
+    }
+
+    function mensajeValidacion(campo) {
+        if (campo.validity.valueMissing) return 'Completa este campo obligatorio.';
+        if (campo.validity.typeMismatch) return 'Ingresa un valor con formato válido.';
+        if (campo.validity.patternMismatch && campo.title) return campo.title;
+        return 'Revisa el valor ingresado e inténtalo de nuevo.';
+    }
 
     function agregarOpcion(select, texto, valor, deshabilitada) {
         const opcion = document.createElement('option');
@@ -212,10 +231,13 @@ document.addEventListener('DOMContentLoaded', function () {
     form.addEventListener('submit', async function (e) {
         e.preventDefault();
 
-        if (!form.checkValidity()) {
-            form.reportValidity();
+        const campoInvalido = form.querySelector(':invalid');
+        if (campoInvalido) {
+            mostrarErrorFormulario(mensajeValidacion(campoInvalido));
+            campoInvalido.focus();
             return;
         }
+        ocultarErrorFormulario();
 
         const nombre = new FormData(form).get('nombre');
         const textoBoton = botonEnviar.innerHTML;
@@ -265,7 +287,7 @@ document.addEventListener('DOMContentLoaded', function () {
             form.style.display = 'none';
             confirmation.hidden = false;
         } catch (error) {
-            alert(error.message);
+            mostrarErrorFormulario(error.message || 'No se pudo completar el pedido. Intenta de nuevo.');
             botonEnviar.disabled = false;
             botonEnviar.innerHTML = textoBoton;
         }

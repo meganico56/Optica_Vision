@@ -176,10 +176,6 @@
   form.addEventListener("submit", async (evento) => {
     evento.preventDefault();
     mostrarMensaje("mensajePerfil", "", "");
-    if (!form.checkValidity()) {
-      form.reportValidity();
-      return;
-    }
 
     const datos = {
       nombre: $("profileNombre").value.trim().replace(/\s+/g, " "),
