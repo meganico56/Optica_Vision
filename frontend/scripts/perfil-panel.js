@@ -5,6 +5,18 @@
   const form = $("formPerfil");
   if (!form) return;
 
+  const campoTelefono = $("profileTelefono");
+  campoTelefono.addEventListener("input", () => {
+    campoTelefono.value = campoTelefono.value.replace(/[^0-9]/g, "");
+  });
+  const hoy = new Date();
+  const fechaMaxima = new Date(hoy.getFullYear() - 10, hoy.getMonth(), hoy.getDate() - 1);
+  $("profileFechaNacimiento").max = [
+    fechaMaxima.getFullYear(),
+    String(fechaMaxima.getMonth() + 1).padStart(2, "0"),
+    String(fechaMaxima.getDate()).padStart(2, "0"),
+  ].join("-");
+
   const usuarioSesion = window.Sesion && window.Sesion.usuario
     ? window.Sesion.usuario()
     : null;
@@ -170,14 +182,64 @@
     }
 
     const datos = {
-      nombre: $("profileNombre").value.trim(),
-      apellido: $("profileApellido").value.trim(),
+      nombre: $("profileNombre").value.trim().replace(/\s+/g, " "),
+      apellido: $("profileApellido").value.trim().replace(/\s+/g, " "),
       telefono: $("profileTelefono").value.trim(),
       correo: $("profileCorreo").value.trim(),
-      direccion: $("profileDireccion").value.trim(),
-      ciudad: $("profileCiudad").value.trim(),
+      direccion: $("profileDireccion").value.trim().replace(/\s+/g, " "),
+      ciudad: $("profileCiudad").value.trim().replace(/\s+/g, " "),
       fecha_nacimiento: $("profileFechaNacimiento").value
     };
+    const patronNombre = /^[\p{L}]+(?:[ '\u2019-][\p{L}]+)*$/u;
+    const patronCiudad = /^[\p{L}]+(?:[ .'\u2019-][\p{L}]+)*\.?$/u;
+    const patronDireccion = /^[\p{L}\p{N}][\p{L}\p{N}\s.,#°ºª/-]*$/u;
+    const fechaPartes = /^(\d{4})-(\d{2})-(\d{2})$/.exec(datos.fecha_nacimiento);
+    const fechaParsed = fechaPartes ? new Date(`${datos.fecha_nacimiento}T00:00:00`) : null;
+    const fechaValida = !datos.fecha_nacimiento || (
+      fechaPartes &&
+      fechaParsed.getFullYear() === Number(fechaPartes[1]) &&
+      fechaParsed.getMonth() + 1 === Number(fechaPartes[2]) &&
+      fechaParsed.getDate() === Number(fechaPartes[3])
+    );
+
+    if (!patronNombre.test(datos.nombre) || datos.nombre.length > 100) {
+      mostrarMensaje("mensajePerfil", "El nombre solo puede contener letras, espacios, apóstrofes o guiones (máximo 100 caracteres).", "error");
+      $("profileNombre").focus();
+      return;
+    }
+    if (!patronNombre.test(datos.apellido) || datos.apellido.length > 100) {
+      mostrarMensaje("mensajePerfil", "El apellido solo puede contener letras, espacios, apóstrofes o guiones (máximo 100 caracteres).", "error");
+      $("profileApellido").focus();
+      return;
+    }
+    if (!/^[0-9]{7,15}$/.test(datos.telefono)) {
+      mostrarMensaje("mensajePerfil", "El teléfono debe tener entre 7 y 15 dígitos, sin espacios ni signos.", "error");
+      campoTelefono.focus();
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(datos.correo) || datos.correo.length > 100) {
+      mostrarMensaje("mensajePerfil", "Ingresa un correo electrónico válido de máximo 100 caracteres.", "error");
+      $("profileCorreo").focus();
+      return;
+    }
+    if (
+      datos.direccion &&
+      (datos.direccion.length < 5 || datos.direccion.length > 150 || !patronDireccion.test(datos.direccion))
+    ) {
+      mostrarMensaje("mensajePerfil", "La dirección debe tener entre 5 y 150 caracteres válidos.", "error");
+      $("profileDireccion").focus();
+      return;
+    }
+    if (datos.ciudad && (datos.ciudad.length < 2 || datos.ciudad.length > 60 || !patronCiudad.test(datos.ciudad))) {
+      mostrarMensaje("mensajePerfil", "La ciudad debe contener letras, espacios, puntos, apóstrofes o guiones (máximo 60 caracteres).", "error");
+      $("profileCiudad").focus();
+      return;
+    }
+    if (!fechaValida || (datos.fecha_nacimiento && datos.fecha_nacimiento > $("profileFechaNacimiento").max)) {
+      mostrarMensaje("mensajePerfil", "Ingresa una fecha válida; debes ser mayor de 10 años.", "error");
+      $("profileFechaNacimiento").focus();
+      return;
+    }
 
     const boton = document.querySelector('[type="submit"][form="formPerfil"]');
     if (boton) boton.disabled = true;

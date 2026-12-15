@@ -47,7 +47,7 @@
                         <option value="T.I.">Tarjeta de identidad (T.I.)</option>
                         <option value="C.E.">Cédula de extranjería (C.E.)</option>
                     </select>
-                    <input type="text" id="numDocumento" name="numDocumento" class="username" placeholder="Número de documento*" inputmode="numeric" maxlength="20" autocomplete="off" required>
+                    <input type="text" id="numDocumento" name="numDocumento" class="username" placeholder="Número de documento*" inputmode="numeric" pattern="[0-9]{5,20}" title="Ingresa entre 5 y 20 dígitos, sin espacios ni signos." maxlength="20" autocomplete="off" required>
                 </div>
 
                 <div class="fila">
@@ -55,7 +55,7 @@
                         <label for="fechaNacimiento" class="etiqueta-campo">Fecha de nacimiento*</label>
                         <input type="date" id="fechaNacimiento" name="fechaNacimiento" class="username" autocomplete="bday" required>
                     </div>
-                    <input type="tel" id="telefono" name="telefono" class="username" placeholder="Teléfono*" maxlength="20" autocomplete="tel" required>
+                    <input type="tel" id="telefono" name="telefono" class="username" placeholder="Teléfono*" inputmode="numeric" pattern="[0-9]{7,15}" title="Ingresa entre 7 y 15 dígitos, sin espacios ni signos." maxlength="15" autocomplete="tel" required>
                 </div>
 
                 <div class="fila">
@@ -63,19 +63,19 @@
                 </div>
 
                 <div class="fila">
-                    <input type="text" id="direccion" name="direccion" class="username" placeholder="Dirección*" maxlength="100" autocomplete="street-address" required>
-                    <input type="text" id="ciudad" name="ciudad" class="username" placeholder="Ciudad*" maxlength="40" autocomplete="address-level2" required>
+                    <input type="text" id="direccion" name="direccion" class="username" placeholder="Dirección*" maxlength="150" autocomplete="street-address" required>
+                    <input type="text" id="ciudad" name="ciudad" class="username" placeholder="Ciudad*" maxlength="60" autocomplete="address-level2" required>
                 </div>
 
                 <div class="fila">
                     <div class="campo-password">
-                        <input type="password" id="contrasena" name="contrasena" class="password" placeholder="Contraseña* (mínimo 8 caracteres)" minlength="8" autocomplete="new-password" required>
+                        <input type="password" id="contrasena" name="contrasena" class="password" placeholder="Contraseña* (8 caracteres, mayúscula, minúscula, número y símbolo)" minlength="8" maxlength="72" autocomplete="new-password" required>
                         <button class="toggle-password" type="button" data-password-target="contrasena" aria-label="Mostrar contraseña" aria-controls="contrasena" aria-pressed="false" title="Mostrar contraseña">
                             <i class="fa-solid fa-eye" aria-hidden="true"></i>
                         </button>
                     </div>
                     <div class="campo-password">
-                        <input type="password" id="confirmarContrasena" name="confirmarContrasena" class="password" placeholder="Confirmar contraseña*" minlength="8" autocomplete="new-password" required>
+                        <input type="password" id="confirmarContrasena" name="confirmarContrasena" class="password" placeholder="Confirmar contraseña*" minlength="8" maxlength="72" autocomplete="new-password" required>
                         <button class="toggle-password" type="button" data-password-target="confirmarContrasena" aria-label="Mostrar contraseña de confirmación" aria-controls="confirmarContrasena" aria-pressed="false" title="Mostrar contraseña de confirmación">
                             <i class="fa-solid fa-eye" aria-hidden="true"></i>
                         </button>

@@ -92,9 +92,64 @@ router.put("/perfil/:id", async (req, res) => {
 
   const { nombre, apellido, tipo_documento, telefono, correo, direccion, ciudad, fecha_nacimiento } = req.body;
   const tiposDocumento = ["C.C.", "T.I.", "R.C.", "C.E.", "PAS"];
+  const patronNombre = /^[\p{L}]+(?:[ '\u2019-][\p{L}]+)*$/u;
+  const patronCiudad = /^[\p{L}]+(?:[ .'\u2019-][\p{L}]+)*\.?$/u;
+  const patronDireccion = /^[\p{L}\p{N}][\p{L}\p{N}\s.,#°ºª/-]*$/u;
 
-  if (!nombre || !apellido || !telefono || !correo) {
+  if ([nombre, apellido, telefono, correo].some((valor) => typeof valor !== "string" || !valor.trim())) {
     return res.status(400).json({ mensaje: "Nombre, apellido, teléfono y correo son obligatorios" });
+  }
+  const nombreLimpio = nombre.trim().replace(/\s+/g, " ");
+  const apellidoLimpio = apellido.trim().replace(/\s+/g, " ");
+  const telefonoLimpio = telefono.trim();
+  const correoLimpio = correo.trim();
+  const direccionLimpia = typeof direccion === "string" ? direccion.trim().replace(/\s+/g, " ") : "";
+  const ciudadLimpia = typeof ciudad === "string" ? ciudad.trim().replace(/\s+/g, " ") : "";
+  if (!patronNombre.test(nombreLimpio) || nombreLimpio.length > 100) {
+    return res.status(400).json({ mensaje: "El nombre no es válido" });
+  }
+  if (!patronNombre.test(apellidoLimpio) || apellidoLimpio.length > 100) {
+    return res.status(400).json({ mensaje: "El apellido no es válido" });
+  }
+  if (!/^[0-9]{7,15}$/.test(telefonoLimpio)) {
+    return res.status(400).json({ mensaje: "El teléfono debe tener entre 7 y 15 dígitos" });
+  }
+  if (correoLimpio.length > 100 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correoLimpio)) {
+    return res.status(400).json({ mensaje: "El correo electrónico no es válido" });
+  }
+  if (
+    (direccion !== undefined && direccion !== null && typeof direccion !== "string") ||
+    (direccionLimpia && (direccionLimpia.length < 5 || direccionLimpia.length > 150 || !patronDireccion.test(direccionLimpia)))
+  ) {
+    return res.status(400).json({ mensaje: "La dirección no es válida" });
+  }
+  if (
+    (ciudad !== undefined && ciudad !== null && typeof ciudad !== "string") ||
+    (ciudadLimpia && (ciudadLimpia.length < 2 || ciudadLimpia.length > 60 || !patronCiudad.test(ciudadLimpia)))
+  ) {
+    return res.status(400).json({ mensaje: "La ciudad no es válida" });
+  }
+  if (fecha_nacimiento !== undefined && fecha_nacimiento !== null && fecha_nacimiento !== "") {
+    const partesFecha = typeof fecha_nacimiento === "string"
+      ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(fecha_nacimiento)
+      : null;
+    const fecha = partesFecha
+      ? new Date(Date.UTC(
+        Number(partesFecha[1]),
+        Number(partesFecha[2]) - 1,
+        Number(partesFecha[3]),
+      ))
+      : null;
+    const fechaValida = fecha && fecha.toISOString().slice(0, 10) === fecha_nacimiento;
+    const ahora = new Date();
+    const anioLimite = ahora.getUTCFullYear() - 10;
+    const mesLimite = ahora.getUTCMonth();
+    const fechaLimite = new Date(Date.UTC(anioLimite, mesLimite, ahora.getUTCDate() - 1))
+      .toISOString()
+      .slice(0, 10);
+    if (!fechaValida || fecha_nacimiento > fechaLimite) {
+      return res.status(400).json({ mensaje: "La fecha de nacimiento no es válida; debes tener al menos 10 años" });
+    }
   }
   if (tipo_documento !== undefined && !tiposDocumento.includes(tipo_documento)) {
     return res.status(400).json({ mensaje: "Tipo de documento no válido" });
@@ -112,13 +167,13 @@ router.put("/perfil/:id", async (req, res) => {
                           direccion = ?, ciudad = ?, fecha_nacimiento = ?
        WHERE id_usuario = ?`,
       [
-        nombre.trim(),
-        apellido.trim(),
+        nombreLimpio,
+        apellidoLimpio,
         tipo_documento || null,
-        telefono.trim(),
-        correo.trim(),
-        direccion ? direccion.trim() : null,
-        ciudad ? ciudad.trim() : null,
+        telefonoLimpio,
+        correoLimpio,
+        direccionLimpia || null,
+        ciudadLimpia || null,
         fecha_nacimiento || null,
         id,
       ]

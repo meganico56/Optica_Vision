@@ -142,29 +142,97 @@ module.exports = function registrarRutas(app) {
       contrasena,
     } = req.body;
 
+    const camposObligatorios = [
+      nombre,
+      apellido,
+      tipo_documento,
+      num_documento,
+      telefono,
+      correo,
+      direccion,
+      ciudad,
+      fecha_nacimiento,
+      contrasena,
+    ];
     if (
-      !nombre ||
-      !apellido ||
-      !tipo_documento ||
-      !num_documento ||
-      !telefono ||
-      !correo ||
-      !fecha_nacimiento ||
-      !contrasena
+      camposObligatorios.some(
+        (valor) => typeof valor !== "string" || !valor.trim(),
+      )
     ) {
       return res
         .status(400)
         .json({ mensaje: "Todos los campos obligatorios deben estar completos" });
     }
 
+    const nombreLimpio = nombre.trim().replace(/\s+/g, " ");
+    const apellidoLimpio = apellido.trim().replace(/\s+/g, " ");
+    const documentoLimpio = num_documento.trim();
+    const telefonoLimpio = telefono.trim();
+    const correoLimpio = correo.trim();
+    const direccionLimpia = direccion.trim().replace(/\s+/g, " ");
+    const ciudadLimpia = ciudad.trim().replace(/\s+/g, " ");
+    const patronNombre = /^[\p{L}]+(?:[ '\u2019-][\p{L}]+)*$/u;
+    const patronCiudad = /^[\p{L}]+(?:[ .'\u2019-][\p{L}]+)*\.?$/u;
+    const patronDireccion = /^[\p{L}\p{N}][\p{L}\p{N}\s.,#°ºª/-]*$/u;
+
+    if (!patronNombre.test(nombreLimpio) || nombreLimpio.length > 100) {
+      return res.status(400).json({
+        mensaje: "El nombre solo puede contener letras, espacios, apóstrofes o guiones (máximo 100 caracteres)",
+      });
+    }
+    if (!patronNombre.test(apellidoLimpio) || apellidoLimpio.length > 100) {
+      return res.status(400).json({
+        mensaje: "El apellido solo puede contener letras, espacios, apóstrofes o guiones (máximo 100 caracteres)",
+      });
+    }
     if (!TIPOS_DOCUMENTO.includes(tipo_documento)) {
       return res.status(400).json({ mensaje: "Tipo de documento no válido" });
     }
+    if (!/^[0-9]{5,20}$/.test(documentoLimpio)) {
+      return res.status(400).json({
+        mensaje: "El documento debe tener entre 5 y 20 dígitos, sin espacios ni signos",
+      });
+    }
+    if (!/^[0-9]{7,15}$/.test(telefonoLimpio)) {
+      return res.status(400).json({
+        mensaje: "El teléfono debe tener entre 7 y 15 dígitos, sin espacios ni signos",
+      });
+    }
+    if (
+      correoLimpio.length > 100 ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correoLimpio)
+    ) {
+      return res.status(400).json({ mensaje: "El correo electrónico no es válido" });
+    }
+    if (
+      direccionLimpia.length < 5 ||
+      direccionLimpia.length > 150 ||
+      !patronDireccion.test(direccionLimpia)
+    ) {
+      return res.status(400).json({ mensaje: "La dirección no es válida" });
+    }
+    if (
+      ciudadLimpia.length < 2 ||
+      ciudadLimpia.length > 60 ||
+      !patronCiudad.test(ciudadLimpia)
+    ) {
+      return res.status(400).json({ mensaje: "La ciudad no es válida" });
+    }
 
-    if (contrasena.length < 8) {
+    if (contrasena.length < 8 || Buffer.byteLength(contrasena, "utf8") > 72) {
       return res
         .status(400)
-        .json({ mensaje: "La contraseña debe tener al menos 8 caracteres" });
+        .json({ mensaje: "La contraseña debe tener entre 8 y 72 bytes" });
+    }
+    if (
+      !/[a-z]/.test(contrasena) ||
+      !/[A-Z]/.test(contrasena) ||
+      !/[0-9]/.test(contrasena) ||
+      !/[^A-Za-z0-9]/.test(contrasena)
+    ) {
+      return res.status(400).json({
+        mensaje: "La contraseña debe incluir mayúscula, minúscula, número y símbolo",
+      });
     }
 
     const fechaNacimientoPartes =
@@ -184,8 +252,10 @@ module.exports = function registrarRutas(app) {
       fechaNacimientoValidada &&
       fechaNacimientoValidada.toISOString().slice(0, 10) === fecha_nacimiento;
     const ahora = new Date();
+    const anioLimite = ahora.getUTCFullYear() - 10;
+    const mesLimite = ahora.getUTCMonth();
     const fechaLimiteNacimiento = new Date(
-      Date.UTC(ahora.getFullYear() - 10, ahora.getMonth(), ahora.getDate() - 1),
+      Date.UTC(anioLimite, mesLimite, ahora.getUTCDate() - 1),
     )
       .toISOString()
       .slice(0, 10);
@@ -200,7 +270,7 @@ module.exports = function registrarRutas(app) {
       // Verificar que no exista otro usuario con ese correo o documento
       const [existentes] = await db.query(
         "SELECT id_usuario FROM usuario WHERE correo = ? OR (tipo_documento = ? AND num_documento = ?)",
-        [correo, tipo_documento, num_documento],
+        [correoLimpio, tipo_documento, documentoLimpio],
       );
       if (existentes.length > 0) {
         return res.status(409).json({
@@ -225,14 +295,14 @@ module.exports = function registrarRutas(app) {
         `INSERT INTO usuario (nombre, apellido, tipo_documento, num_documento, telefono, correo, direccion, ciudad, fecha_nacimiento, contrasena, estado, id_rol)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Activo', ?)`,
         [
-          nombre,
-          apellido,
+          nombreLimpio,
+          apellidoLimpio,
           tipo_documento,
-          num_documento,
-          telefono,
-          correo,
-          direccion || null,
-          ciudad || null,
+          documentoLimpio,
+          telefonoLimpio,
+          correoLimpio,
+          direccionLimpia,
+          ciudadLimpia,
           fecha_nacimiento,
           hash,
           id_rol,

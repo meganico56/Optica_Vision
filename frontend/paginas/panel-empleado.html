@@ -32,7 +32,7 @@
 <a href="#" class="nav-item" data-section="mis-recetas"><i class="fa-solid fa-file-medical"></i><span>Mis recetas</span></a>
 </nav>
 <div class="sidebar-footer">
-    <a href="inicio.html" class="store-btn"><i class="fa-solid fa-store"></i><span>Ver tienda</span></a>
+    <a href="inicio.html" class="store-btn"><i class="fa-solid fa-store"></i><span>Volver al Inicio</span></a>
     <a href="#" class="logout-btn" id="logoutBtn"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i><span>Cerrar sesión</span></a>
 </div>
 </aside>
@@ -73,7 +73,7 @@
 <label class="profile-staff-field"><span>Apellido</span><input type="text" id="profileApellido" maxlength="100" required></label>
 <label class="profile-staff-field"><span>Tipo de documento</span><input type="text" id="profileTipoDoc" readonly></label>
 <label class="profile-staff-field"><span>Número de documento</span><input type="text" id="profileDocumento" readonly></label>
-<label class="profile-staff-field"><span>Teléfono</span><input type="tel" id="profileTelefono" maxlength="20" required></label>
+<label class="profile-staff-field"><span>Teléfono</span><input type="tel" id="profileTelefono" inputmode="numeric" pattern="[0-9]{7,15}" title="Ingresa entre 7 y 15 dígitos, sin espacios ni signos." maxlength="15" required></label>
 <label class="profile-staff-field"><span>Correo electrónico</span><input type="email" id="profileCorreo" maxlength="100" required></label>
 <label class="profile-staff-field"><span>Dirección</span><input type="text" id="profileDireccion" maxlength="150"></label>
 <label class="profile-staff-field"><span>Ciudad</span><input type="text" id="profileCiudad" maxlength="60"></label>
